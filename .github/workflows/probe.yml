@@ -1,0 +1,27 @@
+# One-off: checks which public data files a GitHub runner can reach and what columns they hold.
+name: Source probe
+on:
+  push:
+    branches: ["claude/project-thread-rgwl1z"]
+    paths: ["pipeline/probe/trigger"]
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Probe
+        run: python -I pipeline/probe/probe.py > pipeline/probe/probe.log 2>&1 || true
+      - name: Commit the log
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add pipeline/probe/probe.log
+          git commit -m "Probe log" || exit 0
+          git pull --rebase origin "$GITHUB_REF_NAME"
+          git push origin "HEAD:$GITHUB_REF_NAME"
