@@ -111,36 +111,51 @@ data; edit `pipeline/value_size.trigger` on a branch to start it.
 
 | Dataset | Release | Used for |
 |---|---|---|
-| ACS 5-year table B25075 (value of owner-occupied homes) | 2020-2024 | Homes under $300,000, $400,000, $500,000 and $750,000: exact Census counts |
+| ACS 5-year table B25075 (value of owner-occupied homes) | 2020-2024 | Homes under $400,000, $500,000 and $750,000: exact Census counts |
 | ACS 5-year table B25042 (tenure by bedrooms) | 2020-2024 | Each area's owner-occupied homes by number of bedrooms |
 | ACS 5-year tables B25003, B25077 | 2020-2024 | Owner-occupied homes, median home value |
-| American Housing Survey national public use file, household records | 2023, version 1.1 | The size model: share of homes under a value threshold that are under a size threshold, by bedrooms |
-| Harris Central Appraisal District real property accounts (`Real_acct_owner.zip`) | 2026 | Check only: exact count of single-family homes by market value and living area |
-| Dallas Central Appraisal District data products (`DCAD2026_CURRENT.ZIP`) | 2026 | Check only: the same count for Dallas County |
-| Realtor.com Research monthly inventory, ZIP code history | 12 months to November 2026 | Check only: median square feet of homes listed for sale |
+| American Housing Survey national public use file, household records | 2023, version 1.1 | Size, step one: share of homes under a value threshold that are under a size threshold, by bedrooms |
+| Harris Central Appraisal District real property accounts (`Real_acct_owner.zip`) | 2026 | Size, step two, and its test: every home's market value and living area |
+| Dallas Central Appraisal District data products (`DCAD2026_CURRENT.ZIP`) | 2026 | The same for Dallas County |
+| Realtor.com Research monthly inventory, ZIP code history | 12 months to November 2026 | Size, step two: median square feet of homes listed for sale |
 | Zillow Home Value Index, all homes, ZIP code | latest month | Check only: current typical value against the Census value |
 | Census gazetteer, 2020 block relationship files, GeoNames | as for the homeowner market brief | ZIP code land, county and town name |
 
 - **Value:** B25075 columns 2 to 22 are the homes valued under $500,000. The Census publishes value in fixed
-  bands, so only some thresholds are exact: $300,000, $400,000, $500,000 and $750,000 are used.
-- **Size:** no Census table has square footage. The American Housing Survey asks it (`UNITSIZE`, in bands
-  with breaks at 1,500, 2,000, 2,500 and 3,000 square feet). From owner-occupied homes in the state's Census
-  division (Texas: West South Central), weighted, the pipeline takes the share of homes under each value
-  threshold that are under the matching size threshold, in four bedroom groups (0 to 2, 3, 4, 5 or more).
-- **Qualifying homes:** homes under the value threshold x the size share for the area's own bedroom mix.
-  The size share is conditional on value, so the two tests are not treated as independent. The count is an
-  estimate; the value count on its own is not.
+  bands, so only some thresholds are exact.
+- **Size, step one (survey):** no Census table has square footage. The American Housing Survey asks it
+  (`UNITSIZE`, in bands with breaks at 1,500, 2,000, 2,500 and 3,000 square feet). From owner-occupied homes in
+  the state's Census division (Texas: West South Central), weighted, the pipeline takes the share of homes
+  under each value threshold that are under the matching size threshold, in four bedroom groups (0 to 2, 3, 4,
+  5 or more), and applies it to each ZIP code's bedroom mix.
+- **Size, step two (appraisal rolls, `parcel_check.py`):** in Harris and Dallas counties every home on the
+  residential roll (state classes A1 to A4 in Harris, property class A in Dallas) with a market value and a
+  living area is counted by its site ZIP code. A ZIP code is used when its home county is one of the two, it has
+  500 or more owner-occupied homes, the roll holds at least 0.8 homes per owner-occupied home (so the roll covers
+  the ZIP code) and 100 or more roll homes are under the value threshold. A logistic regression on those ZIP
+  codes' counts fits the roll's size share to the step-one share (logit), the share of owner-occupied homes
+  under the value threshold, and the log of Realtor.com's median listing square feet (listing-weighted mean of
+  the monthly medians over 12 months, at least 6 months, held to the range seen in the fitted ZIP codes). A ZIP
+  code with no listing figure uses the same fit without it. The fit sets the size share for every ZIP code.
+- **Qualifying homes:** homes under the value threshold x the size share. County and state size shares are
+  their ZIP codes' estimates added up, applied to the county's or state's own Census count.
+- **The test:** fit on one county, predict the other, both ways (`meta.json`, `stats.check`). December 2026:
+
+  | Preset | ZIP codes | Roll size share | Predicted | Median gap, points | Within 10 points | Step one alone, median gap |
+  |---|---|---|---|---|---|---|
+  | $500,000 and 2,500 sq ft | 191 | 84.7% | 84.8% | 3.1 | 86% | 10.1 |
+  | $750,000 and 3,000 sq ft | 191 | 90.9% | 89.9% | 1.5 | 94% | 6.5 |
+  | $400,000 and 2,000 sq ft | 190 | 70.8% | 70.5% | 7.6 | 64% | 16.0 |
+  | $300,000 and 1,500 sq ft (not published) | 186 | 48.4% | 51.7% | 19.0 | 24% | 17.5 |
+
+  The $300,000 preset was dropped: Dallas has far more small homes under $300,000 than Harris (72% against 39%
+  under 1,500 square feet), and neither county predicts the other. The fit has only been tested in these two
+  counties; Tarrant's district blocks automated downloads and the statewide parcel file has no living area.
+- **Roll and estimate differ by design:** appraisal rolls cover rented homes too, at the district's 2026 market
+  value; the Census counts owner-occupied homes at the owner's own estimate, 2020-2024. Roll counts are shown
+  beside the estimate for the ZIP codes the rolls cover (`<st>-appraisal-roll-zips.csv`) and never replace it.
 - **Ranking:** ZIP codes with at least 500 owner-occupied homes, by qualifying homes; the top 50 are flagged.
-  The same is done at $400,000 and 2,000, $300,000 and 1,500, and $750,000 and 3,000 square feet.
-- **Appraisal-roll check (`parcel_check.py`):** in Harris and Dallas counties every single-family home
-  (state classes A1 to A4 in Harris, property class A in Dallas) with a market value and a living area is counted by
-  its site ZIP code. `meta.json` (`stats.check`) compares the roll's size share with the model's in ZIP codes
-  with 500 or more homes on the roll. The roll counts are shown beside the estimate and never replace it.
-  Appraisal rolls cover all single-family homes, rented ones included, at the district's 2026 market value;
-  the Census counts owner-occupied homes at the owner's own estimate, 2020-2024. Tarrant's district blocks
-  automated downloads, and the statewide parcel file has no living area.
-- **Market checks:** Realtor.com's median listing square feet is the listing-weighted mean of the monthly
-  medians over 12 months; Zillow's typical value at or above $500,000 adds a note to the ZIP code.
+  The presets nest, so a ZIP code's count at a tighter preset is never above its count at a looser one.
 - **ZIP codes:** 2020 Census ZIP Code Tabulation Areas, used as ZIP codes. PO box ZIP codes have no Census profile.
 
 ## Method details recovered from the October 2026 edition

@@ -59,7 +59,9 @@ VALUE_COLS = {300: 20, 400: 21, 500: 22, 750: 23}
 # AHS UNITSIZE codes are fixed bands: the last code under each size threshold (in square feet).
 SIZE_CODES = {1500: 4, 2000: 5, 2500: 6, 3000: 7}
 # (key, value threshold in $000, size threshold in sq ft). The first is the report's headline question.
-SCENARIOS = [("base", 500, 2500), ("s400", 400, 2000), ("s300", 300, 1500), ("s750", 750, 3000)]
+# $300,000 with 1,500 sq ft was tested for the 2026-12 edition and left out: fitted on one appraisal roll it
+# missed the other county's size share by 19 points in the median ZIP code (see pipeline/sources.md).
+SCENARIOS = [("base", 500, 2500), ("s400", 400, 2000), ("s750", 750, 3000)]
 # Bedroom groups: ACS B25042 owner-occupied columns in each (3 none, 4 one, 5 two, 6 three, 7 four, 8 five+).
 BEDROOMS = {"b2": (3, 4, 5), "b3": (6,), "b4": (7,), "b5": (8,)}
 BEDROOM_LABELS = {"b2": "2 or fewer bedrooms", "b3": "3 bedrooms", "b4": "4 bedrooms", "b5": "5 or more bedrooms"}
@@ -69,7 +71,7 @@ TOP = 50                                  # the target list
 QUAL_CUTS = (500, 2000, 5000, 10000)      # qualifying homes: under 500, 500-1,999, 2,000-4,999, 5,000-9,999, 10,000+
 COUNTY_QUAL_CUTS = (2000, 10000, 50000, 200000)   # the same layer for counties
 SHARE_CUTS = (25, 50, 75)                 # shares: under 25, 25-49, 50-74, 75+
-SIZE_CUTS = (70, 80, 90)                  # size share of homes under the value threshold: under 70, 70-79, 80-89, 90+
+SIZE_CUTS = (70, 85, 95)                  # size share of homes under the value threshold: under 70, 70-84, 85-94, 95+
 ZHVI_GAP = 500_000                        # flag ZIPs whose Zillow value is at or above the headline threshold
 COVER = 0.8                               # appraisal-roll ZIP codes: the roll holds at least this many homes per owner-occupied home
 ROLL_UNDER_MIN = 100                      # and at least this many homes under the value threshold
@@ -586,7 +588,6 @@ CSV_COLUMNS = [
     ("homeValue", "Median home value (Census)"), ("ownerRate", "Owner-occupied rate %"),
     ("listSqft", "Median listing sq ft (Realtor.com, 12 months)"), ("zhvi", "Zillow typical home value"),
     ("qual400", "Est. homes <$400K and <2,000 sq ft"), ("rank400", "Rank at $400K / 2,000"),
-    ("qual300", "Est. homes <$300K and <1,500 sq ft"), ("rank300", "Rank at $300K / 1,500"),
     ("qual750", "Est. homes <$750K and <3,000 sq ft"), ("rank750", "Rank at $750K / 3,000"),
     ("rollHomes", "Homes on the county appraisal roll (Harris and Dallas counties)"),
     ("rollQual", "Appraisal-roll homes <$500K and <2,500 sq ft (Harris and Dallas counties)"),
