@@ -21,7 +21,7 @@
   "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b25003.dat",
   "bytes": 26901770,
   "sha256": "68e963e1ed60fcf6b0658579cefc6498b7a9eb780b9f3e87fd1b9775c4d4ac6c",
-  "fetched": "2026-10-08"
+  "fetched": "2026-12-08"
  },
  "acs/acsdt5y2024-b25004.dat": {
   "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b25004.dat",
@@ -29,41 +29,65 @@
   "sha256": "cbc82f087ece808cf269ce8e9eb1c3227c28d82206726339a9a34dda8398ec49",
   "fetched": "2026-11-11"
  },
+ "acs/acsdt5y2024-b25042.dat": {
+  "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b25042.dat",
+  "bytes": 63035181,
+  "sha256": "e7ff42fb9a610819d39223d0f7d5770c10ee808556d231691e354a29f5018dce",
+  "fetched": "2026-12-08"
+ },
  "acs/acsdt5y2024-b25075.dat": {
   "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b25075.dat",
   "bytes": 93571338,
   "sha256": "ebc81e97a2c9d29c0534e6ff056c376085ac76a1e576b5eaf2222e3d9cb2ec55",
-  "fetched": "2026-11-11"
+  "fetched": "2026-12-08"
  },
  "acs/acsdt5y2024-b25077.dat": {
   "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b25077.dat",
   "bytes": 18496426,
   "sha256": "89eb2153764a2330b23959d8bbc29b3a8f3016f087b990f2a8ea0d5096d9a816",
-  "fetched": "2026-11-11"
+  "fetched": "2026-12-08"
+ },
+ "ahs/ahs_2023_national_puf_v1.1_csv.zip": {
+  "url": "https://www2.census.gov/programs-surveys/ahs/2023/AHS%202023%20National%20PUF%20v1.1%20CSV.zip",
+  "bytes": 129491194,
+  "sha256": "720aaa18198f23f1d25b19630ba97105394f653f32acf6e3f907235bd2d73ac0",
+  "fetched": "2026-12-08"
+ },
+ "cad/dcad_2026_current.zip": {
+  "url": "https://www.dallascad.org/ViewPDFs.aspx?type=3&id=%5C%5CDCAD.ORG%5CWEB%5CWEBDATA%5CWEBFORMS%5CDATA%20PRODUCTS%5CDCAD2026_CURRENT.ZIP",
+  "bytes": 206556643,
+  "sha256": "76f1dd2cada4680b5616eef69b39d1c363c746af6d87af01f8d1e21315d24674",
+  "fetched": "2026-12-08"
+ },
+ "cad/hcad_2026_real_acct_owner.zip": {
+  "url": "https://download.hcad.org/data/CAMA/2026/Real_acct_owner.zip",
+  "bytes": 212707726,
+  "sha256": "fafeb89553f292da3bad838933d1433d239f4a7cfca58f996eac05681735878b",
+  "fetched": "2026-12-08"
  },
  "census/2024_Gaz_counties_national.zip": {
   "url": "https://www2.census.gov/geo/docs/maps-data/data/gazetteer/2024_Gazetteer/2024_Gaz_counties_national.zip",
   "bytes": 141679,
   "sha256": "3c337402b5c6e8d5aa26b4278ccf4edc8989f2683765b3ffbf22296cdb2df3a0",
-  "fetched": "2026-10-08"
+  "fetched": "2026-12-08"
  },
  "census/cb_2020_us_county_500k.zip": {
   "url": "https://www2.census.gov/geo/tiger/GENZ2020/shp/cb_2020_us_county_500k.zip",
   "bytes": 12587934,
   "sha256": "1a45c87a5a0c322514c9d5c9ebcba5eb9df313bd38962f6db56107ba0ccacc6f",
-  "fetched": "2026-11-11"
+  "fetched": "2026-12-08"
  },
  "census/cb_2020_us_state_500k.zip": {
   "url": "https://www2.census.gov/geo/tiger/GENZ2020/shp/cb_2020_us_state_500k.zip",
   "bytes": 3548589,
   "sha256": "dcc877984a3e4d59c1ee8d068b6681517c545e0c1827b7e78a7c2c7cbb167da6",
-  "fetched": "2026-11-11"
+  "fetched": "2026-12-08"
  },
  "census/cb_2020_us_zcta520_500k.zip": {
   "url": "https://www2.census.gov/geo/tiger/GENZ2020/shp/cb_2020_us_zcta520_500k.zip",
   "bytes": 66655314,
   "sha256": "c69a4ede8aebebfc7ed3a98a9075c6aaa1b75d514a129bc5c662fd806d2f3d17",
-  "fetched": "2026-10-08"
+  "fetched": "2026-12-08"
  },
  "census/cb_2024_us_county_500k.zip": {
   "url": "https://www2.census.gov/geo/tiger/GENZ2024/shp/cb_2024_us_county_500k.zip",
@@ -75,7 +99,7 @@
   "url": "https://www2.census.gov/geo/docs/maps-data/data/rel2020/zcta520/tab20_zcta520_county20_natl.txt",
   "bytes": 6821287,
   "sha256": "3ed41278d637dc249e0323306f68be8a6c234e3090f4de88ef328dee71aeaaaf",
-  "fetched": "2026-10-08"
+  "fetched": "2026-12-08"
  },
  "census/tab20_zcta520_tabblock20_st24.txt": {
   "url": "https://www2.census.gov/geo/docs/maps-data/data/rel2020/zcta520/tab20_zcta520_tabblock20_natl.txt",
@@ -91,6 +115,13 @@
   "fetched": "2026-10-08",
   "note": "filtered to block GEOIDs starting 40"
  },
+ "census/tab20_zcta520_tabblock20_st48.txt": {
+  "url": "https://www2.census.gov/geo/docs/maps-data/data/rel2020/zcta520/tab20_zcta520_tabblock20_natl.txt",
+  "bytes": 86351976,
+  "sha256": "cc4c0b6017f4ccdd78c237f55412fde04f38dd0020d7b427a2e9ea083ab0e2d6",
+  "fetched": "2026-12-08",
+  "note": "filtered to block GEOIDs starting 48"
+ },
  "census/tl_2020_24_tabblock20.zip": {
   "url": "https://www2.census.gov/geo/tiger/TIGER2020/TABBLOCK20/tl_2020_24_tabblock20.zip",
   "bytes": 109605781,
@@ -103,6 +134,12 @@
   "sha256": "7b0445a7d613eab02e378b50326bf3e69c8f53cf7851a0a0ad4b1c2c40490f45",
   "fetched": "2026-10-08"
  },
+ "census/tl_2020_48_tabblock20.zip": {
+  "url": "https://www2.census.gov/geo/tiger/TIGER2020/TABBLOCK20/tl_2020_48_tabblock20.zip",
+  "bytes": 746348959,
+  "sha256": "c0e71f4bf463c2126e8fc3635eadc1465235e19c7fa45468606e3bcdfa989205",
+  "fetched": "2026-12-08"
+ },
  "census/tl_2020_us_zcta520.zip": {
   "url": "https://www2.census.gov/geo/tiger/TIGER2020/ZCTA520/tl_2020_us_zcta520.zip",
   "bytes": 527995578,
@@ -111,9 +148,9 @@
  },
  "geonames/US.zip": {
   "url": "https://download.geonames.org/export/zip/US.zip",
-  "bytes": 634329,
-  "sha256": "7e34efabd0a38185ec9897589b5edffa57cb3ad9be74a995da07e1c719cf54cf",
-  "fetched": "2026-10-08"
+  "bytes": 634328,
+  "sha256": "29887ef4ea7d5154beb8d34ea0a75062b2f19441418bf05da501cc73d63dd48e",
+  "fetched": "2026-12-08"
  },
  "noaa/1950-2025_actual_tornadoes.csv": {
   "url": "https://www.spc.noaa.gov/wcm/data/1950-2025_actual_tornadoes.csv",
@@ -142,6 +179,13 @@
   "fetched": "2026-10-08",
   "note": "all tracts"
  },
+ "realtor/zip_history_tx_from_202512.csv": {
+  "url": "https://econdata.s3-us-west-2.amazonaws.com/Reports/Core/RDC_Inventory_Core_Metrics_Zip_History.csv",
+  "bytes": 5407762,
+  "sha256": "211ce88bee50de262ad7f0856596dc3fb3300976f5c84e6ef440277d864011e8",
+  "fetched": "2026-12-08",
+  "note": "filtered to TX ZIP codes, months 202512 and later"
+ },
  "usfs/RDS-2020-0060-2__CONUS_HUCount.zip": {
   "url": "https://www.fs.usda.gov/rds/archive/products/RDS-2020-0060-2/RDS-2020-0060-2__CONUS_HUCount.zip",
   "bytes": 488102647,
@@ -154,5 +198,12 @@
   "sha256": "caa024b1f30206cb38138db107678146c2a3218e73b9106f9a57e389e6c2e369",
   "fetched": "2026-10-08",
   "note": "member RPS_CONUS/RPS_CONUS.tif.ovr (60 m overview)"
+ },
+ "zillow/zip_zhvi_tx.csv": {
+  "url": "https://files.zillowstatic.com/research/public_csvs/zhvi/Zip_zhvi_uc_sfrcondo_tier_0.33_0.67_sm_sa_month.csv",
+  "bytes": 6732012,
+  "sha256": "79ca4054a80acc01a1bb8acc85da9a913213a2a294bd285fecaedbdaa7356136",
+  "fetched": "2026-12-08",
+  "note": "filtered to TX"
  }
 }
