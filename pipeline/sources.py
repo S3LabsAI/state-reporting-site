@@ -26,6 +26,11 @@ CENSUS = "https://www2.census.gov"
 STORM_EVENTS = "https://www.ncei.noaa.gov/pub/data/swdi/stormevents/csvfiles/"
 SPC_TORNADOES = "https://www.spc.noaa.gov/wcm/data/1950-{end}_actual_tornadoes.csv"
 GEONAMES = "https://download.geonames.org/export/zip/US.zip"
+AHS_NATIONAL = "https://www2.census.gov/programs-surveys/ahs/{year}/AHS%20{year}%20National%20PUF%20v{version}%20CSV.zip"
+REALTOR_ZIP_HISTORY = "https://econdata.s3-us-west-2.amazonaws.com/Reports/Core/RDC_Inventory_Core_Metrics_Zip_History.csv"
+ZILLOW_ZHVI_ZIP = "https://files.zillowstatic.com/research/public_csvs/zhvi/Zip_zhvi_uc_sfrcondo_tier_0.33_0.67_sm_sa_month.csv"
+# Some hosts refuse requests without a browser-style User-Agent.
+USER_AGENT = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36"
 
 # 50 states and DC: postal code -> (FIPS, name as written in NOAA Storm Events)
 STATES = {
@@ -67,7 +72,7 @@ def record(path, url, note=""):
 def _get(url, retries=5):
     for attempt in range(retries):
         try:
-            return urllib.request.urlopen(url, timeout=300)
+            return urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": USER_AGENT}), timeout=300)
         except OSError:
             if attempt == retries - 1:
                 raise
@@ -223,3 +228,35 @@ def storm_events_hail(state, start, end):
                         w.writerow(row)
     tmp.rename(dest)
     return record(dest, STORM_EVENTS, note)
+
+
+def ahs_national(year, version):
+    """American Housing Survey national public use file (household records, CSV)."""
+    return download(AHS_NATIONAL.format(year=year, version=version), f"ahs/ahs_{year}_national_puf_v{version}_csv.zip")
+
+
+def realtor_zip_history(state, first_month):
+    """Realtor.com monthly inventory metrics by ZIP code, kept to one state's rows from `first_month` (YYYYMM) on."""
+    tag = f', {state.lower()}"'
+    return download(REALTOR_ZIP_HISTORY, f"realtor/zip_history_{state.lower()}_from_{first_month}.csv",
+                    keep=lambda line: tag in line[:80] and line[:6] >= first_month,
+                    note=f"filtered to {state} ZIP codes, months {first_month} and later")
+
+
+def zillow_zhvi_zip(state):
+    """Zillow Home Value Index by ZIP code (all homes, mid-tier, smoothed, seasonally adjusted), one state's rows."""
+    tag = f",{state},"
+    return download(ZILLOW_ZHVI_ZIP, f"zillow/zip_zhvi_{state.lower()}.csv", keep=lambda line: tag in line[:120],
+                    note=f"filtered to {state}")
+
+
+def hcad_real_accounts(year):
+    """Harris Central Appraisal District real property accounts (certified values, public data download)."""
+    return download(f"https://download.hcad.org/data/CAMA/{year}/Real_acct_owner.zip", f"cad/hcad_{year}_real_acct_owner.zip")
+
+
+def dcad_current(year):
+    """Dallas Central Appraisal District certified data files with supplemental changes (public data products)."""
+    url = ("https://www.dallascad.org/ViewPDFs.aspx?type=3&id=%5C%5CDCAD.ORG%5CWEB%5CWEBDATA%5CWEBFORMS"
+           f"%5CDATA%20PRODUCTS%5CDCAD{year}_CURRENT.ZIP")
+    return download(url, f"cad/dcad_{year}_current.zip")
