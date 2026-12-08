@@ -16,18 +16,24 @@ Method (see pipeline/sources.md):
 - Which ZIP codes, and each ZIP code's county: as in home_risk.py.
 - Value: ACS 5-year table B25075, the count of owner-occupied homes in fixed value bands, so "under $500,000"
   is an exact Census count, not an estimate from a median.
-- Size: the Census does not ask square footage. The American Housing Survey (AHS) does. From AHS owner-occupied
-  homes in the state's Census division we take, for each bedroom count, the share of homes under the value
-  threshold that are also under the size threshold. Each ZIP code's own bedroom mix (ACS B25042) then gives its
-  size share. Qualifying homes = homes under the value threshold x that size share. This is a modeled estimate
-  and is labeled as one everywhere.
+- Size: the Census does not ask square footage, so the size share is modeled in two steps.
+  1. Survey step. The American Housing Survey (AHS) asks square footage. From AHS owner-occupied homes in the
+     state's Census division we take, for each bedroom count, the share of homes under the value threshold that
+     are also under the size threshold. Each ZIP code's own bedroom mix (ACS B25042) gives its survey size share.
+  2. Appraisal-roll step. County appraisal rolls hold every home's value and living area. In the counties whose
+     rolls are public (parcel_check.py) the roll's size share is fitted, ZIP code by ZIP code, to three public
+     figures every ZIP code has: the survey size share, the share of homes under the value threshold, and
+     Realtor.com's median listing square feet. That fit is applied statewide. It is tested by fitting on each
+     county and predicting the other (meta.json stats.check).
+  Qualifying homes = homes under the value threshold x the size share. This is a modeled estimate and is
+  labeled as one everywhere. County and state size shares are the ZIP code estimates added up.
 - Rank: by qualifying homes, among ZIP codes with at least MIN_OWNER owner-occupied homes.
-- Market checks shown beside the estimate, not used in it: Realtor.com median listing square feet (12-month
-  listing-weighted average of monthly medians) and the Zillow Home Value Index (latest month).
+- Market check shown beside the estimate, not used in it: the Zillow Home Value Index (latest month).
 """
 import argparse
 import csv
 import io
+import math
 import sys
 import zipfile
 from collections import Counter, defaultdict
@@ -65,7 +71,10 @@ COUNTY_QUAL_CUTS = (2000, 10000, 50000, 200000)   # the same layer for counties
 SHARE_CUTS = (25, 50, 75)                 # shares: under 25, 25-49, 50-74, 75+
 SIZE_CUTS = (70, 80, 90)                  # size share of homes under the value threshold: under 70, 70-79, 80-89, 90+
 ZHVI_GAP = 500_000                        # flag ZIPs whose Zillow value is at or above the headline threshold
-PARCEL_MIN = 500                          # appraisal-roll check: ZIP codes with at least this many homes on the roll
+COVER = 0.8                               # appraisal-roll ZIP codes: the roll holds at least this many homes per owner-occupied home
+ROLL_UNDER_MIN = 100                      # and at least this many homes under the value threshold
+CAL_MIN = 30                              # fewest appraisal-roll ZIP codes the fit will run on
+LIST_MONTHS_MIN = 6                       # months of listings needed to use a ZIP code's median listing size
 
 
 def band(value, cuts):
@@ -209,7 +218,7 @@ def build(state, edition):
             acs[g].update(rec)
     st = acs[f"0400000US{fips}"]
 
-    def homes(g, cuts=QUAL_CUTS):
+    def homes(g):
         a = acs.get(g, {})
         occupied, owned = a.get("B25003_E001"), a.get("B25003_E002")
         beds_total = a.get("B25042_E002")
@@ -222,15 +231,23 @@ def build(state, edition):
         for key, v, s in SCENARIOS:
             under = sum(a.get(f"B25075_E{i:03d}") or 0 for i in range(2, VALUE_COLS[v] + 1)) if owned else None
             share = sum(mix[g2] * model[key][g2] for g2 in BEDROOMS) if mix else None
-            qual = under * share if under is not None and share is not None else None
             p = "" if key == "base" else key[1:]
-            rec.update({f"under{p}": under, f"_size{p}": share, f"_qual{p}": qual,
-                        f"qual{p}": half_up(qual) if qual is not None else None})
+            rec.update({f"under{p}": under, f"_survey{p}": share, f"_size{p}": share})
+        rec["bigShare"] = half_up((mix["b4"] + mix["b5"]) * 100) if mix else None
+        return rec
+
+    def finish(rec, cuts=QUAL_CUTS):
+        """Qualifying homes, shares and map tiers from the homes under each value threshold and the size shares."""
+        owned = rec["ownerHomes"]
+        for key, _, _ in SCENARIOS:
+            p = "" if key == "base" else key[1:]
+            under, share = rec[f"under{p}"], rec[f"_size{p}"]
+            qual = under * share if under is not None and share is not None else None
+            rec.update({f"_qual{p}": qual, f"qual{p}": half_up(qual) if qual is not None else None})
         rec.update({
             "underShare": half_up(rec["under"] / owned * 100) if owned else None,
             "sizeShare": half_up(rec["_size"] * 100) if rec["_size"] is not None else None,
             "qualShare": half_up(rec["_qual"] / owned * 100) if owned and rec["_qual"] is not None else None,
-            "bigShare": half_up((mix["b4"] + mix["b5"]) * 100) if mix else None,
         })
         rec.update({"qualTier": band(rec["qual"], cuts), "shareTier": band(rec["qualShare"], SHARE_CUTS),
                     "valueTier": band(rec["underShare"], SHARE_CUTS), "sizeTier": band(rec["sizeShare"], SIZE_CUTS)})
@@ -249,14 +266,43 @@ def build(state, edition):
             notes.append(f"Fewer than {MIN_OWNER} owner-occupied homes: mapped but not ranked")
         if h["homeValue"] == 2000001:
             notes.append("Census top-codes median home value at $2,000,000 or more")
-        if zhvi.get(z) and zhvi[z] >= ZHVI_GAP and (h["underShare"] or 0) >= 50:
+        if zhvi.get(z) and zhvi[z] >= ZHVI_GAP and h["ownerHomes"] and h["under"] >= 0.5 * h["ownerHomes"]:
             notes.append("Zillow's current typical value is $500,000 or more: check before targeting")
         rec = {"id": z, "name": names.get(z) or clabel, "county": cname, "countyLabel": clabel, "countyFips": c,
                "metro": region_of[cname]["label"] if cname in region_of else f"Rest of {sources.STATES[state][1].title()}"}
         rec.update(h)
+        if lst and lst["months"] < LIST_MONTHS_MIN:
+            lst = None
         rec.update({"listSqft": lst["sqft"] if lst else None, "listMonths": lst["months"] if lst else None,
                     "zhvi": zhvi.get(z), "rank": None, "top": 0, "note": "; ".join(notes) or None})
         zip_recs.append(rec)
+
+    # ---------- appraisal-roll step: fit the size share to the rolls, apply it to every ZIP code ----------
+    parcels, parcel_info = parcel_check.counts(state, settings["parcel_year"], SCENARIOS)
+    roll_counties = {d["county"] for d in parcel_info}
+    covered = {r["id"]: parcels[r["id"]] for r in zip_recs
+               if r["county"] in roll_counties and r["id"] in parcels and r["ownerHomes"]
+               and parcels[r["id"]]["homes"] >= COVER * r["ownerHomes"]}
+    fits = calibrate(zip_recs, covered)
+    nested = 0
+    for r in zip_recs:
+        for key, _, _ in SCENARIOS:
+            p = "" if key == "base" else key[1:]
+            if key in fits and r[f"_survey{p}"] is not None and r[f"under{p}"] is not None:
+                r[f"_size{p}"] = fits[key]["predict"](r, p)
+        # The presets nest (a home under $400,000 and 2,000 sq ft is also under $500,000 and 2,500), so the
+        # counts must too. Each preset is fitted on its own; lift any count that falls below the preset under it.
+        floor = 0
+        for key, _, _ in sorted(SCENARIOS, key=lambda x: x[1]):
+            p = "" if key == "base" else key[1:]
+            under, share = r[f"under{p}"], r[f"_size{p}"]
+            if under and share is not None:
+                if under * share < floor:
+                    r[f"_size{p}"] = floor / under
+                    nested += 1
+                floor = under * r[f"_size{p}"]
+        finish(r)
+    print(f"size model: {len(fits)} presets fitted to the appraisal rolls; {nested} ZIP code counts lifted to keep presets nested")
 
     ranked = [r for r in zip_recs if (r["ownerHomes"] or 0) >= MIN_OWNER and r["qual"] is not None]
     for key, _, _ in SCENARIOS:
@@ -268,26 +314,33 @@ def build(state, edition):
             r.setdefault(f"rank{key[1:]}", None)
         r["top"] = int(r["rank"] is not None and r["rank"] <= TOP)
 
+    def from_zips(rec, members):
+        """An area's size share: its ZIP code estimates added up (the survey share if it has no ZIP codes)."""
+        for key, _, _ in SCENARIOS:
+            p = "" if key == "base" else key[1:]
+            use = [r for r in members if r[f"_qual{p}"] is not None and r[f"under{p}"]]
+            under = sum(r[f"under{p}"] for r in use)
+            if under and rec[f"under{p}"] is not None:
+                rec[f"_size{p}"] = sum(r[f"_qual{p}"] for r in use) / under
+        return rec
+
     county_recs = []
     for c in sorted(counties):
-        h = homes(f"0500000US{c}", COUNTY_QUAL_CUTS)
         cname = counties[c]["name"]
         mine = [r for r in zip_recs if r["countyFips"] == c]
         rec = {"id": c, "name": cname, "label": cname + " County",
                "region": region_of[cname]["label"] if cname in region_of else f"Rest of {sources.STATES[state][1].title()}"}
-        rec.update(h)
+        rec.update(finish(from_zips(homes(f"0500000US{c}"), mine), COUNTY_QUAL_CUTS))
         rec.update({"topHomes": sum(r["qual"] or 0 for r in mine if r["top"]), "topZips": sum(r["top"] for r in mine),
                     "zipQual": sum(r["qual"] or 0 for r in mine), "rank": None})
         county_recs.append(rec)
     for i, r in enumerate(sorted((r for r in county_recs if r["qual"] is not None), key=lambda r: (-r["_qual"], r["id"])), 1):
         r["rank"] = i
 
-    # ---------- appraisal-roll check (not used in the estimate) ----------
-    parcels, parcel_info = parcel_check.counts(state, settings["parcel_year"], SCENARIOS)
-    check = parcel_compare(zip_recs, parcels, parcel_info)
+    check, roll_rows = parcel_compare(zip_recs, covered, parcel_info, fits)
 
     # ---------- headline figures ----------
-    sth = homes(f"0400000US{fips}")
+    sth = finish(from_zips(homes(f"0400000US{fips}"), zip_recs))
     zip_qual = sum(r["qual"] or 0 for r in zip_recs)
     top = sorted((r for r in zip_recs if r["top"]), key=lambda r: r["rank"])
     top_homes = sum(r["qual"] for r in top)
@@ -316,6 +369,8 @@ def build(state, edition):
         "ahsAllUnder2500": model_info["allHomesUnder2500"], "ahsOverall": model_info["overall"],
         "ahsMetros": model_info["metros"], "ahsCells": model_info["cells"],
         "model": {k: {g: round(model[k][g] * 100, 1) for g in BEDROOMS} for k, _, _ in SCENARIOS},
+        "surveyShare": round(sum(r["_survey"] * r["under"] for r in zip_recs if r["_survey"] is not None and r["under"])
+                             / sum(r["under"] for r in zip_recs if r["_survey"] is not None and r["under"]) * 100, 1),
         "check": check,
     }
     for key, v, s in SCENARIOS[1:]:
@@ -352,7 +407,7 @@ def build(state, edition):
     for r in zip_recs + county_recs:
         for k in [k for k in r if k.startswith("_")]:
             del r[k]
-    return {"zip": zip_recs, "county": county_recs}, {"stats": stats, "regions": region_stats, "charts": charts}
+    return {"zip": zip_recs, "county": county_recs}, {"stats": stats, "regions": region_stats, "charts": charts}, roll_rows
 
 
 def pearson(xs, ys):
@@ -371,48 +426,156 @@ def ranks(values):
     return out
 
 
-def parcel_compare(zip_recs, parcels, info):
-    """Compare the model with appraisal-roll counts in the ZIP codes the rolls cover. Adds the roll's
-    figures to those ZIP records and returns the summary for meta.json."""
-    by_id = {r["id"]: r for r in zip_recs}
-    rows = []
-    for z, p in parcels.items():
-        r = by_id.get(z)
-        if not r:
+def logit(p):
+    p = min(max(p, 0.005), 0.995)
+    return math.log(p / (1 - p))
+
+
+def solve(a, b):
+    """Solve a x = b for a small square system (Gaussian elimination with pivoting)."""
+    n = len(a)
+    m = [row[:] + [b[i]] for i, row in enumerate(a)]
+    for i in range(n):
+        piv = max(range(i, n), key=lambda k: abs(m[k][i]))
+        m[i], m[piv] = m[piv], m[i]
+        for k in range(i + 1, n):
+            f = m[k][i] / m[i][i]
+            for j in range(i, n + 1):
+                m[k][j] -= f * m[i][j]
+    x = [0.0] * n
+    for i in reversed(range(n)):
+        x[i] = (m[i][n] - sum(m[i][j] * x[j] for j in range(i + 1, n))) / m[i][i]
+    return x
+
+
+def fit_binomial(rows):
+    """Logistic regression on grouped counts: rows of (features, trials, successes). Returns the coefficients."""
+    k = len(rows[0][0])
+    beta = [0.0] * k
+    for _ in range(40):
+        a = [[1e-9 * (i == j) for j in range(k)] for i in range(k)]
+        g = [0.0] * k
+        for x, n, y in rows:
+            eta = sum(u * v for u, v in zip(x, beta))
+            p = min(max(1 / (1 + math.exp(-eta)), 1e-6), 1 - 1e-6)
+            w = n * p * (1 - p)
+            z = eta + (y / n - p) / (p * (1 - p))
+            for i in range(k):
+                g[i] += w * x[i] * z
+                for j in range(k):
+                    a[i][j] += w * x[i] * x[j]
+        beta = solve(a, g)
+    return beta
+
+
+def expit(x, beta):
+    return 1 / (1 + math.exp(-sum(u * v for u, v in zip(x, beta))))
+
+
+def calibrate(zip_recs, covered):
+    """Fit, per scenario, the appraisal rolls' size share to the survey size share, the share of homes under the
+    value threshold and the median listing size. Returns {scenario: {"predict", "rows", "holdout", ...}}; empty
+    when the state has no public rolls."""
+    fits = {}
+    for key, _, _ in SCENARIOS:
+        p = "" if key == "base" else key[1:]
+
+        def feats(r, with_list, lo=None, hi=None, p=p):
+            x = [1.0, logit(r[f"_survey{p}"]), r[f"under{p}"] / r["ownerHomes"]]
+            if with_list:
+                sq = r["listSqft"] if lo is None else min(max(r["listSqft"], lo), hi)
+                x.append(math.log(sq))
+            return x
+
+        rows = [r for r in zip_recs if r["id"] in covered and r["ownerHomes"] >= MIN_OWNER and r["listSqft"]
+                and r[f"_survey{p}"] is not None and covered[r["id"]][key][0] >= ROLL_UNDER_MIN]
+        if len(rows) < CAL_MIN:
             continue
-        under, both = p["base"]
-        r.update({"rollHomes": p["homes"], "rollQual": both,
-                  "rollShare": half_up(both / p["homes"] * 100) if p["homes"] else None,
-                  "rollSize": half_up(both / under * 100) if under else None})
-        if p["homes"] >= PARCEL_MIN and under >= 100 and r.get("_size") is not None and (r["ownerHomes"] or 0) >= MIN_OWNER:
-            rows.append((r, p))
+        data = lambda rs, wl: [(feats(r, wl), covered[r["id"]][key][0], covered[r["id"]][key][1]) for r in rs]
+        full, nolist = fit_binomial(data(rows, True)), fit_binomial(data(rows, False))
+        sq = sorted(r["listSqft"] for r in rows)
+        lo, hi = sq[len(sq) // 100], sq[-1 - len(sq) // 100]
+
+        def predict(r, p, full=full, nolist=nolist, lo=lo, hi=hi, feats=feats):
+            return expit(feats(r, True, lo, hi), full) if r["listSqft"] else expit(feats(r, False), nolist)
+
+        # Test: fit on every county but one, predict that county's ZIP codes.
+        holdout = {}
+        groups = sorted({r["county"] for r in rows})
+        if len(groups) > 1:
+            for g in groups:
+                train = [r for r in rows if r["county"] != g]
+                beta = fit_binomial(data(train, True))
+                for r in rows:
+                    if r["county"] == g:
+                        holdout[r["id"]] = expit(feats(r, True), beta)
+        fits[key] = {"predict": predict, "rows": rows, "holdout": holdout, "groups": groups,
+                     "coef": [round(b, 3) for b in full], "listRange": [lo, hi]}
+    return fits
+
+
+def error_summary(pairs):
+    """pairs of (predicted share, roll share), as fractions: the gaps in percentage points."""
+    diffs = sorted(abs(a - b) * 100 for a, b in pairs)
+    signed = sorted((a - b) * 100 for a, b in pairs)
+    n = len(diffs)
+    return {"medianAbsDiff": round(diffs[n // 2], 1), "medianDiff": round(signed[n // 2], 1),
+            "within5": round(sum(d <= 5 for d in diffs) / n * 100), "within10": round(sum(d <= 10 for d in diffs) / n * 100)}
+
+
+def parcel_compare(zip_recs, covered, info, fits):
+    """Put the appraisal rolls' counts on the ZIP codes they cover, and summarize how the size model does against
+    them: the survey step alone, and the full model predicting each county from the other. Returns the summary
+    for meta.json and the roll's counts per ZIP code for the download."""
+    roll_rows = []
     for r in zip_recs:
-        for k in ("rollHomes", "rollQual", "rollShare", "rollSize"):
-            r.setdefault(k, None)
-    if not rows:
-        return None
-    out = {"districts": info, "zips": len(rows), "homes": sum(p["homes"] for _, p in rows), "scenarios": {}}
+        c = covered.get(r["id"])
+        under, both = c["base"] if c else (0, 0)
+        r.update({"rollHomes": c["homes"] if c else None, "rollQual": both if c else None,
+                  "rollShare": half_up(both / c["homes"] * 100) if c and c["homes"] else None,
+                  "rollSize": half_up(both / under * 100) if under else None})
+        if c:
+            roll_rows.append([r["id"], r["name"], r["county"], c["homes"]] + [n for k, _, _ in SCENARIOS for n in c[k]])
+    if not fits:
+        return None, roll_rows
+    out = {"districts": info, "scenarios": {}}
     for key, v, s in SCENARIOS:
-        pfx = "" if key == "base" else key[1:]
-        use = [(r, p) for r, p in rows if p[key][0] >= 100]
-        under = sum(p[key][0] for _, p in use)
-        both = sum(p[key][1] for _, p in use)
-        model_both = sum(r[f"_size{pfx}"] * p[key][0] for r, p in use)
-        diffs = sorted(abs(r[f"_size{pfx}"] - p[key][1] / p[key][0]) * 100 for r, p in use)
-        signed = sorted((r[f"_size{pfx}"] - p[key][1] / p[key][0]) * 100 for r, p in use)
-        roll_joint = [p[key][1] / p["homes"] for r, p in use]
-        model_joint = [r[f"_qual{pfx}"] / r["ownerHomes"] for r, p in use]
-        out["scenarios"][key] = {
-            "label": label(key), "zips": len(use), "rollUnder": under, "rollBoth": both,
-            "rollSize": round(both / under * 100, 1), "modelSize": round(model_both / under * 100, 1),
-            "medianAbsDiff": round(diffs[len(diffs) // 2], 1), "medianDiff": round(signed[len(signed) // 2], 1),
-            "within5": round(sum(d <= 5 for d in diffs) / len(diffs) * 100), "within10": round(sum(d <= 10 for d in diffs) / len(diffs) * 100),
-            "rollJoint": round(both / sum(p["homes"] for _, p in use) * 100, 1),
-            "modelJoint": round(sum(r[f"_qual{pfx}"] for r, _ in use) / sum(r["ownerHomes"] for r, _ in use) * 100, 1),
-            "shareCorr": round(pearson(model_joint, roll_joint), 2),
-            "rankCorr": round(pearson(ranks([r[f"_qual{pfx}"] for r, _ in use]), ranks([p[key][1] for _, p in use])), 2),
-        }
-    return out
+        if key not in fits:
+            continue
+        p = "" if key == "base" else key[1:]
+        f = fits[key]
+        rows = f["rows"]
+        roll = {r["id"]: covered[r["id"]][key] for r in rows}
+        under = sum(u for u, _ in roll.values())
+        both = sum(b for _, b in roll.values())
+        homes = sum(covered[r["id"]]["homes"] for r in rows)
+        share = lambda r: roll[r["id"]][1] / roll[r["id"]][0]
+        sc = {"label": label(key), "zips": len(rows), "rollHomes": homes, "rollUnder": under, "rollBoth": both,
+              "rollSize": round(both / under * 100, 1),
+              "surveySize": round(sum(r[f"_survey{p}"] * roll[r["id"]][0] for r in rows) / under * 100, 1),
+              "survey": error_summary([(r[f"_survey{p}"], share(r)) for r in rows]),
+              "fit": error_summary([(r[f"_size{p}"], share(r)) for r in rows]),
+              "coef": f["coef"], "listRange": f["listRange"]}
+        if f["holdout"]:
+            h = f["holdout"]
+            sc["holdout"] = error_summary([(h[r["id"]], share(r)) for r in rows])
+            sc["holdoutSize"] = round(sum(h[r["id"]] * roll[r["id"]][0] for r in rows) / under * 100, 1)
+            sc["holdoutCounties"] = [
+                {"county": g, "zips": sum(r["county"] == g for r in rows),
+                 "rollSize": round(sum(roll[r["id"]][1] for r in rows if r["county"] == g)
+                                   / sum(roll[r["id"]][0] for r in rows if r["county"] == g) * 100, 1),
+                 "modelSize": round(sum(h[r["id"]] * roll[r["id"]][0] for r in rows if r["county"] == g)
+                                    / sum(roll[r["id"]][0] for r in rows if r["county"] == g) * 100, 1),
+                 **error_summary([(h[r["id"]], share(r)) for r in rows if r["county"] == g])}
+                for g in f["groups"]]
+            sc["sizeCorr"] = round(pearson([h[r["id"]] for r in rows], [share(r) for r in rows]), 2)
+        sc["surveyCorr"] = round(pearson([r[f"_survey{p}"] for r in rows], [share(r) for r in rows]), 2)
+        sc["rankCorr"] = round(pearson(ranks([r[f"_qual{p}"] for r in rows]), ranks([roll[r["id"]][1] for r in rows])), 2)
+        out["scenarios"][key] = sc
+    out["zips"] = out["scenarios"]["base"]["zips"] if "base" in out["scenarios"] else 0
+    out["homes"] = out["scenarios"]["base"]["rollHomes"] if "base" in out["scenarios"] else 0
+    out["coveredZips"] = len(roll_rows)
+    return out, roll_rows
 
 
 CSV_COLUMNS = [
@@ -425,8 +588,8 @@ CSV_COLUMNS = [
     ("qual400", "Est. homes <$400K and <2,000 sq ft"), ("rank400", "Rank at $400K / 2,000"),
     ("qual300", "Est. homes <$300K and <1,500 sq ft"), ("rank300", "Rank at $300K / 1,500"),
     ("qual750", "Est. homes <$750K and <3,000 sq ft"), ("rank750", "Rank at $750K / 3,000"),
-    ("rollHomes", "Homes on county appraisal roll (Harris, Dallas only)"),
-    ("rollQual", "Appraisal-roll homes <$500K and <2,500 sq ft (Harris, Dallas only)"),
+    ("rollHomes", "Homes on the county appraisal roll (Harris and Dallas counties)"),
+    ("rollQual", "Appraisal-roll homes <$500K and <2,500 sq ft (Harris and Dallas counties)"),
     ("note", "Note"),
 ]
 
@@ -440,6 +603,15 @@ def write_csv(path, zip_recs):
     return path
 
 
+def write_roll_csv(path, roll_rows):
+    with open(path, "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(["ZIP", "Town", "County", "Homes on the appraisal roll"]
+                   + [h for _, v, s in SCENARIOS for h in (f"Homes under ${v}K", f"Homes under ${v}K and under {s:,} sq ft")])
+        w.writerows(sorted(roll_rows))
+    return path
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--state", required=True, choices=sorted(DIVISIONS))
@@ -447,13 +619,15 @@ def main():
     ap.add_argument("--publish", action="store_true", help="write to src/data (new editions only)")
     args = ap.parse_args()
     st = args.state.lower()
-    attrs, meta = build(args.state, args.edition)
+    attrs, meta, roll_rows = build(args.state, args.edition)
     meta.update({"report": f"{st}-home-value-size", "edition": args.edition, "source": "pipeline/value_size.py"})
     out = (ROOT / "src/data" if args.publish else ROOT / "pipeline/out") / st / "home-value-size" / args.edition
     if args.publish and out.exists():
         raise SystemExit(f"{out.relative_to(ROOT)} exists. Published editions are frozen; build a new edition instead.")
     paths = [write_json(out / "attrs.json", attrs), write_json(out / "meta.json", meta),
              write_csv(out / f"{st}-home-value-size-zips.csv", attrs["zip"])]
+    if roll_rows:
+        paths.append(write_roll_csv(out / f"{st}-appraisal-roll-zips.csv", roll_rows))
     for p in paths:
         print(f"wrote {p.relative_to(ROOT)} ({p.stat().st_size:,} bytes)")
     if not args.publish:

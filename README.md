@@ -16,6 +16,8 @@ belong in this repo.
 | `/ca/demographics` | California Demographics by ZIP Code (research brief) |
 | `/md` | Maryland reports |
 | `/md/homeowner-market` | Maryland Homeowner Market Brief (current edition) |
+| `/tx` | Texas reports |
+| `/tx/home-value-size` | Texas Home Value and Size Targeting Report (current edition) |
 
 Report links can open on a layer, view, area or region, for example
 `/ok/home-risk?layer=fire&view=county&county=comanche` or `/ok/home-risk?region=southwest`.
@@ -88,6 +90,7 @@ uv venv --python 3.12 && uv pip install -r pipeline/requirements.txt
 .venv/bin/python pipeline/home_risk.py --state OK --edition 2026-10
 .venv/bin/python pipeline/hail_exposure.py --state IL --edition 2026-10
 .venv/bin/python pipeline/homeowner_market.py --state MD --edition 2026-11
+.venv/bin/python pipeline/value_size.py --state TX --edition 2026-12
 ```
 
 `npm run check` compares the site data with the original map it was extracted from (that file is
