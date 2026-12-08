@@ -108,12 +108,12 @@ dl.kv dd { text-align: right; font-variant-numeric: tabular-nums; font-weight: 6
 .chart h3 { font: 700 18px/26px var(--font-display) }
 .chart-key { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 8px; font-size: 12px; line-height: 16px; color: var(--ink-muted) }
 .chart-key li { display: inline-flex; align-items: center; gap: 6px }
-.bars { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 8px; align-items: end }
+.bars { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 8px; align-items: start }
 .bar-group { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0 }
 .bar-stack { display: flex; justify-content: center; align-items: flex-end; gap: 3px; width: 100%; height: 220px; padding-top: 20px; border-bottom: 1px solid var(--border-mid); margin-bottom: 6px }
 .bar { position: relative; flex: 0 1 26px; min-width: 6px; height: var(--h); min-height: 2px; border-radius: 3px 3px 0 0; background: var(--c) }
 .bar-v { position: absolute; left: 50%; bottom: 100%; transform: translateX(-50%); padding-bottom: 3px; font-size: 11px; line-height: 14px; color: var(--ink-soft); font-variant-numeric: tabular-nums; white-space: nowrap }
-.bar-k { font: 600 13px/18px var(--font-display) }
+.bar-k { font: 600 13px/18px var(--font-display); text-align: center }
 .bar-sub { font-size: 11px; line-height: 14px; color: var(--ink-muted); text-align: center; font-variant-numeric: tabular-nums }
 .chart-foot { font-size: 12px; line-height: 16px; color: var(--ink-muted); margin-top: auto }
 

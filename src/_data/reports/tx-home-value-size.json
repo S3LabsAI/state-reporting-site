@@ -1,0 +1,1038 @@
+{
+  "id": "tx-home-value-size",
+  "template": "heatmap",
+  "state": "tx",
+  "slug": "home-value-size",
+  "title": "Texas Home Value and Size Targeting Report",
+  "shortTitle": "Home Value and Size Targeting",
+  "eyebrow": "Texas Home Market",
+  "summary": "Where the Texas homes valued under $500,000 and smaller than 2,500 square feet are, ZIP code by ZIP code. Built to pick the ZIP codes for a home campaign aimed at that part of the market, with the same list at two other pairs of thresholds.",
+  "card": "Homes under $500,000 and under 2,500 square feet by ZIP code, with the top 50 target ZIPs.",
+  "sourcesShort": "the U.S. Census Bureau, county appraisal districts, Realtor.com and Zillow",
+  "sources": [
+    "U.S. Census Bureau ACS 2020-2024",
+    "American Housing Survey 2023",
+    "Harris Central Appraisal District 2026",
+    "Dallas Central Appraisal District 2026",
+    "Realtor.com Research",
+    "Zillow Home Value Index",
+    "U.S. Census Bureau 2020 Census",
+    "GeoNames"
+  ],
+  "tags": {
+    "line": [
+      "home"
+    ],
+    "perils": [],
+    "context": [
+      "market"
+    ],
+    "format": "market-brief",
+    "geography": [
+      "zip",
+      "county"
+    ]
+  },
+  "geo": "/data/tx/geo-2020.json",
+  "edition": {
+    "id": "2026-12",
+    "label": "December 2026",
+    "data": "/data/tx/home-value-size/2026-12/"
+  },
+  "map": {
+    "ariaLabel": "Map of Texas colored by homes valued under $500,000 and under 2,500 square feet",
+    "weight": "ownerHomes",
+    "weightLabel": "Texas owner-occupied homes",
+    "places": [
+      "Houston",
+      "Dallas",
+      "San Antonio",
+      "Austin",
+      "El Paso",
+      "Lubbock",
+      "Amarillo",
+      "Corpus Christi",
+      "McAllen",
+      "Midland"
+    ],
+    "tierLabels": [],
+    "tierRanges": [],
+    "views": [
+      {
+        "id": "zip",
+        "label": "ZIP Codes",
+        "unit": "ZIPs",
+        "titleSuffix": "by ZIP Code"
+      },
+      {
+        "id": "county",
+        "label": "Counties",
+        "unit": "counties",
+        "titleSuffix": "by County",
+        "lines": true
+      }
+    ],
+    "layers": [
+      {
+        "id": "qual",
+        "label": "Qualifying Homes",
+        "legendTitle": "Estimated Qualifying Homes",
+        "title": "Homes Under $500,000 and Under 2,500 Sq Ft",
+        "blurb": "The estimated number of owner-occupied homes valued under $500,000 and smaller than 2,500 square feet.",
+        "byView": {
+          "zip": {
+            "type": "category",
+            "note": "Estimated owner-occupied homes that meet both tests. The count of homes under $500,000 is from the Census; the size share is modeled and tested against county appraisal rolls.",
+            "noData": {
+              "field": "qualTier",
+              "lt": 0
+            },
+            "categories": [
+              {
+                "label": "Under 500 homes",
+                "color": "inc-0",
+                "when": {
+                  "field": "qualTier",
+                  "eq": 0
+                }
+              },
+              {
+                "label": "500 to 1,999",
+                "color": "inc-1",
+                "when": {
+                  "field": "qualTier",
+                  "eq": 1
+                }
+              },
+              {
+                "label": "2,000 to 4,999",
+                "color": "inc-2",
+                "when": {
+                  "field": "qualTier",
+                  "eq": 2
+                }
+              },
+              {
+                "label": "5,000 to 9,999",
+                "color": "inc-3",
+                "when": {
+                  "field": "qualTier",
+                  "eq": 3
+                }
+              },
+              {
+                "label": "10,000 and up",
+                "color": "inc-4",
+                "when": {
+                  "field": "qualTier",
+                  "eq": 4
+                }
+              }
+            ],
+            "legendFoot": "Share of homes = share of Texas owner-occupied homes. Areas without owner-occupied homes are not shaded."
+          },
+          "county": {
+            "type": "category",
+            "note": "Estimated owner-occupied homes that meet both tests, by county.",
+            "noData": {
+              "field": "qualTier",
+              "lt": 0
+            },
+            "categories": [
+              {
+                "label": "Under 2,000 homes",
+                "color": "inc-0",
+                "when": {
+                  "field": "qualTier",
+                  "eq": 0
+                }
+              },
+              {
+                "label": "2,000 to 9,999",
+                "color": "inc-1",
+                "when": {
+                  "field": "qualTier",
+                  "eq": 1
+                }
+              },
+              {
+                "label": "10,000 to 49,999",
+                "color": "inc-2",
+                "when": {
+                  "field": "qualTier",
+                  "eq": 2
+                }
+              },
+              {
+                "label": "50,000 to 199,999",
+                "color": "inc-3",
+                "when": {
+                  "field": "qualTier",
+                  "eq": 3
+                }
+              },
+              {
+                "label": "200,000 and up",
+                "color": "inc-4",
+                "when": {
+                  "field": "qualTier",
+                  "eq": 4
+                }
+              }
+            ],
+            "legendFoot": "Share of homes = share of Texas owner-occupied homes."
+          }
+        }
+      },
+      {
+        "id": "share",
+        "label": "Share of Homes",
+        "type": "category",
+        "title": "Share of Homes That Qualify",
+        "legendTitle": "Qualifying Share of Owner Homes",
+        "blurb": "The share of each area's owner-occupied homes that meet both tests.",
+        "note": "Estimated qualifying homes as a share of owner-occupied homes. High shares with few homes are common in rural ZIP codes, so read this layer with the count.",
+        "noData": {
+          "field": "shareTier",
+          "lt": 0
+        },
+        "categories": [
+          {
+            "label": "Under 25% of homes",
+            "color": "val-0",
+            "when": {
+              "field": "shareTier",
+              "eq": 0
+            }
+          },
+          {
+            "label": "25-49%",
+            "color": "val-1",
+            "when": {
+              "field": "shareTier",
+              "eq": 1
+            }
+          },
+          {
+            "label": "50-74%",
+            "color": "val-2",
+            "when": {
+              "field": "shareTier",
+              "eq": 2
+            }
+          },
+          {
+            "label": "75% and up",
+            "color": "val-3",
+            "when": {
+              "field": "shareTier",
+              "eq": 3
+            }
+          }
+        ],
+        "legendFoot": "Share of homes = share of Texas owner-occupied homes."
+      },
+      {
+        "id": "value",
+        "label": "Under $500K",
+        "type": "category",
+        "title": "Homes Valued Under $500,000",
+        "legendTitle": "Owner Homes Under $500,000",
+        "blurb": "The share of owner-occupied homes valued under $500,000, a Census count.",
+        "note": "Share of owner-occupied homes the owners value under $500,000 (Census ACS 2020-2024). This is a count, not an estimate from a median.",
+        "noData": {
+          "field": "valueTier",
+          "lt": 0
+        },
+        "categories": [
+          {
+            "label": "Under 25% of homes",
+            "color": "own-0",
+            "when": {
+              "field": "valueTier",
+              "eq": 0
+            }
+          },
+          {
+            "label": "25-49%",
+            "color": "own-1",
+            "when": {
+              "field": "valueTier",
+              "eq": 1
+            }
+          },
+          {
+            "label": "50-74%",
+            "color": "own-2",
+            "when": {
+              "field": "valueTier",
+              "eq": 2
+            }
+          },
+          {
+            "label": "75% and up",
+            "color": "own-3",
+            "when": {
+              "field": "valueTier",
+              "eq": 3
+            }
+          }
+        ],
+        "legendFoot": "Share of homes = share of Texas owner-occupied homes."
+      },
+      {
+        "id": "size",
+        "label": "Under 2,500 Sq Ft",
+        "type": "category",
+        "title": "Homes Under 2,500 Square Feet",
+        "legendTitle": "Size Share (Modeled)",
+        "blurb": "Of the homes under $500,000, the modeled share that are smaller than 2,500 square feet.",
+        "note": "Modeled from each ZIP code's bedroom mix, home values and listing sizes, fitted to the Harris and Dallas appraisal rolls. The Census does not collect square footage.",
+        "noData": {
+          "field": "sizeTier",
+          "lt": 0
+        },
+        "categories": [
+          {
+            "label": "Under 70%",
+            "color": "hail-0",
+            "when": {
+              "field": "sizeTier",
+              "eq": 0
+            }
+          },
+          {
+            "label": "70-84%",
+            "color": "hail-1",
+            "when": {
+              "field": "sizeTier",
+              "eq": 1
+            }
+          },
+          {
+            "label": "85-94%",
+            "color": "hail-2",
+            "when": {
+              "field": "sizeTier",
+              "eq": 2
+            }
+          },
+          {
+            "label": "95% and up",
+            "color": "hail-3",
+            "when": {
+              "field": "sizeTier",
+              "eq": 3
+            }
+          }
+        ],
+        "legendFoot": "Share of homes = share of Texas owner-occupied homes."
+      },
+      {
+        "id": "top",
+        "label": "Top 50",
+        "legendTitle": "Top 50 Target ZIPs",
+        "highlight": true,
+        "blurb": "The 50 ZIP codes with the most qualifying homes.",
+        "byView": {
+          "zip": {
+            "type": "category",
+            "fullTitle": "Top 50 Target ZIP Codes",
+            "note": "Blue ZIP codes are the 50 with the most estimated qualifying homes.",
+            "noData": {
+              "field": "qualTier",
+              "lt": 0
+            },
+            "categories": [
+              {
+                "label": "Top 50",
+                "color": "prime",
+                "when": {
+                  "field": "top",
+                  "eq": 1
+                }
+              },
+              {
+                "label": "Other ZIP codes",
+                "color": "other"
+              }
+            ],
+            "legendFoot": "Share of homes = share of Texas owner-occupied homes."
+          },
+          "county": {
+            "type": "share",
+            "fullTitle": "Qualifying Homes in Top 50 ZIP Codes, by County",
+            "note": "Shading shows the share of each county's qualifying homes that sit in top 50 ZIP codes.",
+            "field": "topHomes",
+            "of": "zipQual",
+            "color": "prime",
+            "base": "other",
+            "legend": [
+              {
+                "label": "No top 50 ZIPs",
+                "mix": 0,
+                "countZero": true
+              },
+              {
+                "label": "Some homes in top 50 ZIPs",
+                "mix": 50
+              },
+              {
+                "label": "Most homes in top 50 ZIPs",
+                "mix": 100
+              }
+            ],
+            "legendFoot": "Switch to ZIP codes to see the individual top 50 ZIPs."
+          }
+        }
+      }
+    ],
+    "overlays": [],
+    "search": {
+      "label": "Find a ZIP or Town",
+      "placeholder": "77449 or Katy"
+    }
+  },
+  "detail": {
+    "zip": {
+      "title": "{name} {id}",
+      "sub": "{countyLabel} · {metro}",
+      "rows": [
+        {
+          "label": "Estimated qualifying homes",
+          "text": "{qual:int}"
+        },
+        {
+          "label": "Share of owner-occupied homes",
+          "text": "{qualShare:pct}"
+        },
+        {
+          "label": "Owner-occupied homes",
+          "text": "{ownerHomes:int}"
+        },
+        {
+          "label": "Owner homes under $500,000 (Census)",
+          "text": "{under:int} ({underShare:pct})"
+        },
+        {
+          "label": "Of those, under 2,500 sq ft (modeled)",
+          "text": "{sizeShare:pct}"
+        },
+        {
+          "label": "Median home value (Census)",
+          "text": "{homeValue:money}"
+        },
+        {
+          "label": "Zillow typical value",
+          "text": "{zhvi:money}"
+        },
+        {
+          "label": "Median listing size, sq ft",
+          "text": "{listSqft:int}"
+        }
+      ],
+      "chips": [
+        {
+          "when": {
+            "field": "top",
+            "eq": 1
+          },
+          "text": "Top 50: #{rank}",
+          "style": "prime"
+        },
+        {
+          "when": {
+            "field": "rank",
+            "gt": 50
+          },
+          "text": "Statewide rank #{rank}"
+        },
+        {
+          "when": {
+            "field": "rollHomes",
+            "gt": 0
+          },
+          "text": "2026 appraisal roll: {rollQual:int} of {rollHomes:int} homes qualify"
+        }
+      ],
+      "note": "note"
+    },
+    "county": {
+      "title": "{label}",
+      "sub": "{region}",
+      "regionSub": true,
+      "rows": [
+        {
+          "label": "Estimated qualifying homes",
+          "text": "{qual:int}"
+        },
+        {
+          "label": "Share of owner-occupied homes",
+          "text": "{qualShare:pct}"
+        },
+        {
+          "label": "Owner-occupied homes",
+          "text": "{ownerHomes:int}"
+        },
+        {
+          "label": "Owner homes under $500,000 (Census)",
+          "text": "{under:int} ({underShare:pct})"
+        },
+        {
+          "label": "Of those, under 2,500 sq ft (modeled)",
+          "text": "{sizeShare:pct}"
+        },
+        {
+          "label": "Median home value (Census)",
+          "text": "{homeValue:money}"
+        },
+        {
+          "label": "Top 50 ZIPs in this county",
+          "text": "{topZips}"
+        }
+      ]
+    }
+  },
+  "stats": [
+    {
+      "value": "{qual:int}",
+      "highlight": true,
+      "label": "estimated Texas owner-occupied homes valued under $500,000 and under 2,500 square feet, {qualShare:pct1} of all owner-occupied homes"
+    },
+    {
+      "value": "{under:int}",
+      "label": "owner-occupied homes valued under $500,000, a Census count ({underShare:pct1} of the state)"
+    },
+    {
+      "value": "{topShare}",
+      "unit": "%",
+      "label": "of the qualifying homes sit in the top 50 ZIP codes, out of {rankedZips:int} ZIP codes ranked"
+    }
+  ],
+  "tiles": [
+    {
+      "value": "{top}",
+      "label": "Target ZIPs"
+    },
+    {
+      "value": "{rankedZips:int}",
+      "label": "ZIPs Ranked"
+    },
+    {
+      "value": "{qualShare:pct1}",
+      "label": "Homes Qualify"
+    }
+  ],
+  "images": {
+    "hero": "top",
+    "card": "qual"
+  },
+  "sections": [
+    {
+      "kind": "table",
+      "id": "top-50",
+      "nav": "Top 50 ZIPs",
+      "title": "Top 50 Target ZIPs",
+      "titleSub": "Ranked by Qualifying Homes.",
+      "intro": "The {limit} ZIP codes with the most estimated homes valued under $500,000 and under 2,500 square feet, among the {rankedZips:int} ZIP codes with at least {minOwner} owner-occupied homes. They hold {topHomes:int} qualifying homes across {topCounties} counties. <a href=\"/data/tx/home-value-size/2026-12/tx-home-value-size-zips.csv\" download>Download every ranked ZIP code (CSV)</a>.",
+      "view": "zip",
+      "where": {
+        "field": "top",
+        "eq": 1
+      },
+      "sort": "rank",
+      "limit": 50,
+      "columns": [
+        {
+          "label": "Rank",
+          "text": "#{rank}",
+          "style": "rank"
+        },
+        {
+          "label": "ZIP",
+          "text": "{id}",
+          "style": "strong"
+        },
+        {
+          "label": "Town",
+          "text": "{name}",
+          "sub": "{county} County"
+        },
+        {
+          "label": "Metro",
+          "text": "{metro}",
+          "style": "soft"
+        },
+        {
+          "label": "Qualifying Homes (Est.)",
+          "text": "{qual:int}",
+          "style": "strong",
+          "align": "end"
+        },
+        {
+          "label": "Share of Owner Homes",
+          "text": "{qualShare:pct}",
+          "align": "end"
+        },
+        {
+          "label": "Under $500K (Census)",
+          "text": "{under:int}",
+          "sub": "{underShare:pct} of owner homes",
+          "align": "end"
+        },
+        {
+          "label": "Under 2,500 Sq Ft (Modeled)",
+          "text": "{sizeShare:pct}",
+          "align": "end"
+        },
+        {
+          "label": "Median Home Value",
+          "text": "{homeValue:money}",
+          "align": "end"
+        },
+        {
+          "label": "Median Listing Sq Ft",
+          "text": "{listSqft:int}",
+          "align": "end"
+        }
+      ]
+    },
+    {
+      "kind": "notes",
+      "id": "use",
+      "nav": "Using It in a Campaign",
+      "title": "Using It in a Campaign",
+      "titleSub": "Three Steps.",
+      "items": [
+        {
+          "title": "Load the ZIP Codes",
+          "text": "Download the ranked list, keep the top 50 or your own cut, and paste the ZIP column into the campaign's geo targeting. Each row carries the town, county and metro, so the list can be cut to an agency's licensed or preferred area first."
+        },
+        {
+          "title": "Rank by Count, Then Check the Share",
+          "text": "The list is ranked by how many qualifying homes a ZIP code holds, which is where the volume is. The share column says how much of a ZIP code's traffic fits: a ZIP code at 90% wastes little, one at 45% will also send larger and pricier homes."
+        },
+        {
+          "title": "Match the Preset to the Appetite",
+          "text": "If the target is tighter or looser than $500,000 and 2,500 square feet, sort the list by the preset that fits. The ranks move: the map and the top 50 on this page are for the headline thresholds only."
+        }
+      ]
+    },
+    {
+      "kind": "bars",
+      "id": "metros",
+      "nav": "By Metro",
+      "title": "Qualifying Homes by Metro",
+      "titleSub": "Where the Volume Is.",
+      "intro": "Estimated qualifying homes and their share of owner-occupied homes in the six largest Texas metro areas and the rest of the state. Open a metro on the map with ?region=, for example <a href=\"?region=houston#map\">Houston</a>.",
+      "charts": [
+        {
+          "title": "Qualifying Homes",
+          "from": "regionQual",
+          "series": [
+            {
+              "label": "Estimated homes under $500,000 and under 2,500 sq ft",
+              "color": "bar-a"
+            }
+          ],
+          "foot": "Under each metro: how many of the top 50 ZIP codes it holds. Statewide: <b>{qual:int}</b>."
+        },
+        {
+          "title": "Share of Owner Homes That Qualify",
+          "from": "regionShare",
+          "format": "pct1",
+          "series": [
+            {
+              "label": "Qualifying homes / owner-occupied homes",
+              "color": "bar-a"
+            }
+          ],
+          "foot": "Under each metro: its owner-occupied homes. Statewide: <b>{qualShare:pct1}</b>."
+        }
+      ]
+    },
+    {
+      "kind": "table",
+      "id": "counties",
+      "nav": "Top Counties",
+      "title": "Top Counties",
+      "titleSub": "Ranked by Qualifying Homes.",
+      "intro": "The {limit} counties with the most estimated qualifying homes. Each county's Census count of homes under $500,000 is multiplied by the size share of its ZIP codes.",
+      "view": "county",
+      "where": {
+        "field": "rank",
+        "gt": 0
+      },
+      "sort": "rank",
+      "limit": 15,
+      "columns": [
+        {
+          "label": "Rank",
+          "text": "#{rank}",
+          "style": "rank"
+        },
+        {
+          "label": "County",
+          "text": "{label}",
+          "style": "strong"
+        },
+        {
+          "label": "Metro",
+          "text": "{region}",
+          "style": "soft"
+        },
+        {
+          "label": "Qualifying Homes (Est.)",
+          "text": "{qual:int}",
+          "style": "strong",
+          "align": "end"
+        },
+        {
+          "label": "Share of Owner Homes",
+          "text": "{qualShare:pct}",
+          "align": "end"
+        },
+        {
+          "label": "Under $500K (Census)",
+          "text": "{under:int}",
+          "align": "end"
+        },
+        {
+          "label": "Median Home Value",
+          "text": "{homeValue:money}",
+          "align": "end"
+        },
+        {
+          "label": "Top 50 ZIPs",
+          "text": "{topZips}",
+          "align": "end"
+        }
+      ]
+    },
+    {
+      "kind": "bars",
+      "id": "thresholds",
+      "nav": "Change the Thresholds",
+      "title": "Change the Thresholds",
+      "titleSub": "Three Presets.",
+      "intro": "The same method at three pairs of thresholds. The Census publishes home value in fixed bands and the American Housing Survey publishes size in fixed bands, so $400,000, $500,000 and $750,000 pair with 2,000, 2,500 and 3,000 square feet. The downloadable list carries every preset's count and rank for each ZIP code. The $400,000 preset is rougher than the other two: see the test below.",
+      "charts": [
+        {
+          "title": "Texas Homes That Qualify at Each Preset",
+          "from": "scenarios",
+          "series": [
+            {
+              "label": "Estimated owner-occupied homes under both thresholds",
+              "color": "bar-a"
+            }
+          ],
+          "foot": "Under each preset: the Census count of homes under its value threshold. The top 50 list changes with the preset: <b>{overlap400}</b> of the top 50 stay in the top 50 at $400,000 and 2,000 sq ft, and <b>{overlap750}</b> at $750,000 and 3,000 sq ft."
+        }
+      ]
+    },
+    {
+      "kind": "table",
+      "id": "preset-ranks",
+      "title": "How the Top 15 Move",
+      "titleSub": "Rank at Each Preset.",
+      "intro": "The top {limit} ZIP codes at the headline thresholds, with their rank at each of the other presets.",
+      "view": "zip",
+      "where": {
+        "field": "top",
+        "eq": 1
+      },
+      "sort": "rank",
+      "limit": 15,
+      "columns": [
+        {
+          "label": "ZIP",
+          "text": "{id}",
+          "style": "strong"
+        },
+        {
+          "label": "Town",
+          "text": "{name}"
+        },
+        {
+          "label": "$500K / 2,500 Sq Ft",
+          "text": "#{rank}",
+          "sub": "{qual:int} homes",
+          "style": "strong",
+          "align": "end"
+        },
+        {
+          "label": "$400K / 2,000 Sq Ft",
+          "text": "#{rank400}",
+          "sub": "{qual400:int} homes",
+          "align": "end"
+        },
+        {
+          "label": "$750K / 3,000 Sq Ft",
+          "text": "#{rank750}",
+          "sub": "{qual750:int} homes",
+          "align": "end"
+        }
+      ]
+    },
+    {
+      "kind": "table",
+      "id": "tested",
+      "nav": "How It Was Tested",
+      "title": "Tested Against Appraisal Rolls",
+      "titleSub": "Harris and Dallas Counties.",
+      "intro": "The Harris and Dallas appraisal districts publish every home's 2026 market value and living area: {check.homes:int} homes in the {check.zips} ZIP codes used here. Of the homes under $500,000 on those rolls, {check.scenarios.base.rollSize}% are under 2,500 square feet. The size model was fitted on one county and used to predict the other, both ways: it gave {check.scenarios.base.holdoutSize}%, and missed a ZIP code's size share by {check.scenarios.base.holdout.medianAbsDiff} points in the median case. The table sets the published estimate, which is fitted on both counties, beside the roll for the {limit} largest of those ZIP codes. The roll counts every home, rented ones included, so its totals run higher than the owner-occupied estimate. <a href=\"/data/tx/home-value-size/2026-12/tx-appraisal-roll-zips.csv\" download>Download the appraisal-roll counts (CSV)</a>.",
+      "view": "zip",
+      "where": {
+        "field": "rollHomes",
+        "gt": 0
+      },
+      "sort": "rank",
+      "limit": 12,
+      "columns": [
+        {
+          "label": "ZIP",
+          "text": "{id}",
+          "style": "strong"
+        },
+        {
+          "label": "Town",
+          "text": "{name}",
+          "sub": "{county} County"
+        },
+        {
+          "label": "Under 2,500 Sq Ft (Modeled)",
+          "text": "{sizeShare:pct}",
+          "style": "strong",
+          "align": "end"
+        },
+        {
+          "label": "Under 2,500 Sq Ft (Roll)",
+          "text": "{rollSize:pct}",
+          "align": "end"
+        },
+        {
+          "label": "Qualifying Homes (Est.)",
+          "text": "{qual:int}",
+          "sub": "of {ownerHomes:int} owner-occupied",
+          "align": "end"
+        },
+        {
+          "label": "Qualifying Homes (Roll)",
+          "text": "{rollQual:int}",
+          "sub": "of {rollHomes:int} on the roll",
+          "align": "end"
+        }
+      ]
+    },
+    {
+      "kind": "facts",
+      "items": [
+        {
+          "eyebrow": "$500,000 and 2,500 sq ft",
+          "value": "{check.scenarios.base.holdout.medianAbsDiff} pts",
+          "text": "median gap between the modeled size share and the roll's, each county predicted from the other. {check.scenarios.base.holdout.within10}% of ZIP codes are within 10 points."
+        },
+        {
+          "eyebrow": "$750,000 and 3,000 sq ft",
+          "value": "{check.scenarios.s750.holdout.medianAbsDiff} pts",
+          "text": "median gap, with {check.scenarios.s750.holdout.within10}% of ZIP codes within 10 points."
+        },
+        {
+          "eyebrow": "$400,000 and 2,000 sq ft",
+          "value": "{check.scenarios.s400.holdout.medianAbsDiff} pts",
+          "text": "median gap, with {check.scenarios.s400.holdout.within10}% of ZIP codes within 10 points. Use this preset for direction, not for counts."
+        }
+      ]
+    },
+    {
+      "kind": "notes",
+      "id": "before-targeting",
+      "nav": "Read Before Targeting",
+      "title": "Read Before Targeting",
+      "titleSub": "Four Flags.",
+      "items": [
+        {
+          "title": "The Size Share Is an Estimate",
+          "text": "Homes under $500,000 are a Census count. No public source counts homes by square footage statewide, so the size share is modeled and was tested in Harris and Dallas counties only. Other regions, such as El Paso and the Rio Grande Valley, rest on the same model without a local test."
+        },
+        {
+          "title": "A ZIP List Is Not a Household Filter",
+          "text": "The list says where qualifying homes are concentrated. It does not screen the individual lead: a top 50 ZIP code still holds homes over either threshold. Use the campaign's own property filters for that."
+        },
+        {
+          "title": "Owner-Occupied Homes, Owner-Reported Values",
+          "text": "The count covers owner-occupied homes, at what owners said their home would sell for in 2020 to 2024. Prices have moved since. The Zillow typical value on each ZIP code is the current check, and a ZIP code is flagged when it is $500,000 or more."
+        },
+        {
+          "title": "Census ZIP Areas, Not Postal Routes",
+          "text": "ZIP codes here are the Census Bureau's 2020 ZIP Code Tabulation Areas. They match postal ZIP codes closely but not exactly, and PO box ZIP codes have no homes to count."
+        }
+      ]
+    }
+  ],
+  "regions": [
+    {
+      "id": "dfw",
+      "label": "Dallas-Fort Worth",
+      "short": "Dallas-Fort Worth",
+      "cbsa": [
+        "19100"
+      ],
+      "counties": [
+        "Collin",
+        "Dallas",
+        "Denton",
+        "Ellis",
+        "Hunt",
+        "Kaufman",
+        "Rockwall",
+        "Johnson",
+        "Parker",
+        "Tarrant",
+        "Wise"
+      ],
+      "stats": [
+        {
+          "value": "{topZips} of 50",
+          "label": "top target ZIP codes are in Dallas-Fort Worth, which holds {qual:int} qualifying homes"
+        }
+      ]
+    },
+    {
+      "id": "houston",
+      "label": "Houston",
+      "short": "Houston",
+      "cbsa": [
+        "26420"
+      ],
+      "counties": [
+        "Austin",
+        "Brazoria",
+        "Chambers",
+        "Fort Bend",
+        "Galveston",
+        "Harris",
+        "Liberty",
+        "Montgomery",
+        "San Jacinto",
+        "Waller"
+      ],
+      "stats": [
+        {
+          "value": "{topZips} of 50",
+          "label": "top target ZIP codes are in the Houston metro, which holds {qual:int} qualifying homes"
+        }
+      ]
+    },
+    {
+      "id": "san-antonio",
+      "label": "San Antonio",
+      "short": "San Antonio",
+      "counties": [
+        "Atascosa",
+        "Bandera",
+        "Bexar",
+        "Comal",
+        "Guadalupe",
+        "Kendall",
+        "Medina",
+        "Wilson"
+      ],
+      "stats": [
+        {
+          "value": "{topZips} of 50",
+          "label": "top target ZIP codes are in the San Antonio metro, which holds {qual:int} qualifying homes"
+        }
+      ]
+    },
+    {
+      "id": "austin",
+      "label": "Austin",
+      "short": "Austin",
+      "counties": [
+        "Bastrop",
+        "Caldwell",
+        "Hays",
+        "Travis",
+        "Williamson"
+      ],
+      "stats": [
+        {
+          "value": "{topZips} of 50",
+          "label": "top target ZIP codes are in the Austin metro, which holds {qual:int} qualifying homes"
+        }
+      ]
+    },
+    {
+      "id": "rio-grande-valley",
+      "label": "Rio Grande Valley",
+      "short": "Rio Grande Valley",
+      "counties": [
+        "Cameron",
+        "Hidalgo",
+        "Starr",
+        "Willacy"
+      ],
+      "stats": [
+        {
+          "value": "{topZips} of 50",
+          "label": "top target ZIP codes are in the Rio Grande Valley, which holds {qual:int} qualifying homes"
+        }
+      ]
+    },
+    {
+      "id": "el-paso",
+      "label": "El Paso",
+      "short": "El Paso",
+      "counties": [
+        "El Paso",
+        "Hudspeth"
+      ],
+      "stats": [
+        {
+          "value": "{topZips} of 50",
+          "label": "top target ZIP codes are in the El Paso metro, which holds {qual:int} qualifying homes"
+        }
+      ]
+    }
+  ],
+  "methods": [
+    {
+      "title": "Qualifying Homes",
+      "highlight": true,
+      "text": "Owner-occupied homes valued under $500,000 (a Census count) multiplied by the modeled share of those homes that are under 2,500 square feet. Ranked by qualifying homes among ZIP codes with at least {minOwner} owner-occupied homes. The count is an estimate; the home value count on its own is not."
+    },
+    {
+      "title": "Home Value",
+      "text": "What owners estimate their home would sell for (ACS table B25075). It includes land and is not replacement cost. The Census publishes value in fixed bands, so under $400,000, $500,000 and $750,000 are exact counts and other thresholds are not available. {under:int} of the state's {ownerHomes:int} owner-occupied homes are under $500,000."
+    },
+    {
+      "title": "Size, Step One: The Housing Survey",
+      "text": "The Census does not ask square footage. The {ahsYear} American Housing Survey does. From {ahsRecords:int} owner-occupied homes it surveyed in the {division} division, the share of homes under $500,000 that are under 2,500 square feet is {model.base.b2}% with two or fewer bedrooms, {model.base.b3}% with three, {model.base.b4}% with four and {model.base.b5}% with five or more. Each ZIP code's own bedroom mix (ACS table B25042) turns that into a first size share."
+    },
+    {
+      "title": "Size, Step Two: The Appraisal Rolls",
+      "text": "Survey answers and appraisal records measure size differently, and the first step missed the Harris and Dallas rolls by {check.scenarios.base.survey.medianAbsDiff} points in the median ZIP code. So the roll's size share is fitted, ZIP code by ZIP code, to three public figures every ZIP code has: the first-step share, the share of homes under $500,000, and Realtor.com's median listing square feet over 12 months. That fit sets the size share statewide ({sizeShare}% across Texas)."
+    },
+    {
+      "title": "The Test",
+      "text": "Fitted on Harris and used on Dallas, and the reverse, the model's size share was within 10 points of the roll in {check.scenarios.base.holdout.within10}% of {check.scenarios.base.zips} ZIP codes, and ranked them almost as the rolls do (rank correlation {check.scenarios.base.rankCorr}). A tighter preset, $300,000 and 1,500 square feet, failed the same test (a 19 point median gap) and is not published."
+    },
+    {
+      "title": "Market Check",
+      "text": "Zillow's Home Value Index (typical value, all homes) is shown on each ZIP code and flags any where it is $500,000 or more while the Census still counts most homes under that. It is a check and is not part of the estimate. {topZhviOver} of the top 50 are flagged."
+    },
+    {
+      "title": "Census Release",
+      "text": "U.S. Census Bureau American Community Survey 2020-2024 5-year estimates, the latest release. ZIP codes are 2020 Census ZIP Code Tabulation Areas with more than half their land in Texas; each is placed in the county with the most of its 2020 Census housing units. County and state totals apply the ZIP code size shares to the Census counts for the county and state."
+    },
+    {
+      "title": "Precision",
+      "text": "Every Census value carries a margin of error and is most reliable for larger ZIP codes, which is why ZIP codes under {minOwner} owner-occupied homes are mapped but not ranked. Appraisal rolls count rented homes and use the district's value, so roll counts and the estimate are set side by side and never mixed."
+    },
+    {
+      "title": "Metros",
+      "text": "Dallas-Fort Worth, Houston, San Antonio, Austin, the Rio Grande Valley and El Paso, grouped by county. Everything else is Rest of Texas."
+    }
+  ]
+}

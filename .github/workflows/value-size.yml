@@ -1,0 +1,74 @@
+# Builds Home Value and Size Targeting report data for one state from public downloads, on GitHub's runners
+# (which can reach census.gov, the appraisal districts, Realtor.com and Zillow).
+#
+# Run it from the Actions tab (Run workflow), or push a change to pipeline/value_size.trigger on a branch.
+# The run builds the data, builds the state's map shapes if they are missing, replaces
+# src/data/<st>/home-value-size/<edition>/ and commits it with pipeline/sources.lock.json to the branch.
+name: Home value and size data
+
+on:
+  workflow_dispatch:
+    inputs:
+      state:
+        description: State postal code
+        required: true
+        default: TX
+      edition:
+        description: Edition id (an entry in EDITIONS in pipeline/value_size.py)
+        required: true
+        default: "2026-12"
+  push:
+    branches-ignore: [main]
+    paths: ["pipeline/value_size.trigger"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: value-size-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      STATE: ${{ inputs.state || 'TX' }}
+      EDITION: ${{ inputs.edition || '2026-12' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build the data
+        run: |
+          set -o pipefail
+          mkdir -p pipeline/out
+          python -I pipeline/value_size.py --state "$STATE" --edition "$EDITION" 2>&1 | tee pipeline/out/build.log
+      - name: Build map shapes
+        run: |
+          st=$(echo "$STATE" | tr '[:upper:]' '[:lower:]')
+          if [ ! -f "src/data/$st/geo-2020.json" ]; then
+            pip install pyshp==2.3.1 pyproj==3.7.1
+            python -I pipeline/geo.py --state "$STATE" --zips "pipeline/out/$st/home-value-size/$EDITION/zips.csv" \
+              --places "Houston:-95.37,29.76" "Dallas:-96.80,32.78" "San Antonio:-98.49,29.42" "Austin:-97.74,30.27" \
+              "El Paso:-106.49,31.76" "Lubbock:-101.86,33.58" "Amarillo:-101.83,35.22" "Corpus Christi:-97.40,27.80" \
+              "McAllen:-98.23,26.20" "Midland:-102.08,32.00" "Laredo:-99.51,27.51" "Tyler:-95.30,32.35" \
+              "Beaumont:-94.10,30.08" "Waco:-97.15,31.55" "Abilene:-99.73,32.45"
+          fi
+      - name: Commit the data
+        if: always()
+        run: |
+          st=$(echo "$STATE" | tr '[:upper:]' '[:lower:]')
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ -f "pipeline/out/$st/home-value-size/$EDITION/attrs.json" ]; then
+            rm -rf "src/data/$st/home-value-size/$EDITION"
+            python -I pipeline/value_size.py --state "$STATE" --edition "$EDITION" --publish
+            git add "src/data/$st" pipeline/sources.lock.json
+          fi
+          mkdir -p pipeline/logs && cp pipeline/out/build.log "pipeline/logs/value-size-$st-$EDITION.log" && git add -f pipeline/logs
+          if git diff --cached --quiet; then echo "No changes to commit."; exit 0; fi
+          git commit -m "Build the $STATE home value and size data from public downloads ($EDITION)"
+          git pull --rebase origin "$GITHUB_REF_NAME"
+          git push origin "HEAD:$GITHUB_REF_NAME"
