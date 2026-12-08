@@ -77,6 +77,8 @@ img { max-width: 100%; display: block }
 .section:last-child { padding-bottom: 96px }
 .sec-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 24px; margin-bottom: 48px }
 .sec-head p { max-width: 380px; color: var(--ink-muted) }
+.sec-head p a { color: var(--brand-text) }
+.sec-head p a:hover { color: var(--ink) }
 .section-title { font-family: var(--font-display); font-weight: 800; font-size: 48px; line-height: 1.04; letter-spacing: -1.2px; text-wrap: balance }
 .sub-title { font: 700 24px/32px var(--font-display) }
 

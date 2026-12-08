@@ -657,7 +657,7 @@
       "nav": "Top Counties",
       "title": "Top Counties",
       "titleSub": "Ranked by Qualifying Homes.",
-      "intro": "The {limit} counties with the most estimated qualifying homes. County totals use each county's own Census counts.",
+      "intro": "The {limit} counties with the most estimated qualifying homes. Each county's Census count of homes under $500,000 is multiplied by the size share of its ZIP codes.",
       "view": "county",
       "where": {
         "field": "rank",
