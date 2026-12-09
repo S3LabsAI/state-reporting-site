@@ -28,6 +28,10 @@ Method (see pipeline/sources.md):
   Qualifying homes = homes under the value threshold x the size share. This is a modeled estimate and is
   labeled as one everywhere. County and state size shares are the ZIP code estimates added up.
 - Rank: by qualifying homes, among ZIP codes with at least MIN_OWNER owner-occupied homes.
+- Homeowners and income, shown beside the estimate as filters, not used in it: the owner-occupied and
+  renter-occupied shares of occupied homes (ACS B25003) and median household income (ACS B19013), in the same
+  tiers as the Maryland Homeowner Market Brief. A ZIP code is an owner-heavy, above-median market when 70%+ of its
+  occupied homes are owner-occupied and its median household income is at or above the state's.
 - Market check shown beside the estimate, not used in it: the Zillow Home Value Index (latest month).
 """
 import argparse
@@ -72,6 +76,9 @@ QUAL_CUTS = (500, 2000, 5000, 10000)      # qualifying homes: under 500, 500-1,9
 COUNTY_QUAL_CUTS = (2000, 10000, 50000, 200000)   # the same layer for counties
 SHARE_CUTS = (25, 50, 75)                 # shares: under 25, 25-49, 50-74, 75+
 SIZE_CUTS = (70, 85, 95)                  # size share of homes under the value threshold: under 70, 70-84, 85-94, 95+
+OWN_CUTS = (40, 70, 90)                   # owner-occupied rate tiers: under 40, 40-69, 70-89, 90+
+INCOME_CUTS = (60_000, 85_000, 110_000, 150_000)  # income bands as in the Maryland and California briefs
+OWNER_MARKET = 70                         # owner-heavy: owner-occupied rate at or above this (with income >= state median)
 ZHVI_GAP = 500_000                        # flag ZIPs whose Zillow value is at or above the headline threshold
 COVER = 0.8                               # appraisal-roll ZIP codes: the roll holds at least this many homes per owner-occupied home
 ROLL_UNDER_MIN = 100                      # and at least this many homes under the value threshold
@@ -215,18 +222,25 @@ def build(state, edition):
     year = settings["acs_year"]
     geo_ids = {f"860Z200US{z}" for z in zips} | {f"0500000US{c}" for c in counties} | {f"0400000US{fips}"}
     acs = defaultdict(dict)
-    for table in ("b25003", "b25042", "b25075", "b25077"):
+    for table in ("b19013", "b25003", "b25042", "b25075", "b25077"):
         for g, rec in acs_values(sources.acs_table(table, year), geo_ids).items():
             acs[g].update(rec)
     st = acs[f"0400000US{fips}"]
+    state_income = st["B19013_E001"]
 
     def homes(g):
         a = acs.get(g, {})
         occupied, owned = a.get("B25003_E001"), a.get("B25003_E002")
         beds_total = a.get("B25042_E002")
+        income = a.get("B19013_E001")
         rec = {"ownerHomes": owned, "occupied": occupied,
                "ownerRate": half_up(owned / occupied * 100) if occupied else None,
-               "homeValue": a.get("B25077_E001")}
+               "renterRate": half_up((occupied - owned) / occupied * 100) if occupied else None,
+               "homeValue": a.get("B25077_E001"), "income": income}
+        rec.update({"ownTier": band(rec["ownerRate"], OWN_CUTS) if occupied else -1,
+                    "incomeBand": band(income, INCOME_CUTS),
+                    "ownerMarket": int(bool(occupied) and owned / occupied * 100 >= OWNER_MARKET
+                                       and income is not None and income >= state_income)})
         mix = None
         if owned and beds_total:
             mix = {g2: sum(a.get(f"B25042_E{i:03d}") or 0 for i in cols) / beds_total for g2, cols in BEDROOMS.items()}
@@ -268,6 +282,10 @@ def build(state, edition):
             notes.append(f"Fewer than {MIN_OWNER} owner-occupied homes: mapped but not ranked")
         if h["homeValue"] == 2000001:
             notes.append("Census top-codes median home value at $2,000,000 or more")
+        if h["income"] is None and h["occupied"]:
+            notes.append("ACS median household income not published (sample too small)")
+        if h["income"] == 250001:
+            notes.append("Census top-codes median household income at $250,000 or more")
         if zhvi.get(z) and zhvi[z] >= ZHVI_GAP and h["ownerHomes"] and h["under"] >= 0.5 * h["ownerHomes"]:
             notes.append("Zillow's current typical value is $500,000 or more: check before targeting")
         rec = {"id": z, "name": names.get(z) or clabel, "county": cname, "countyLabel": clabel, "countyFips": c,
@@ -351,6 +369,13 @@ def build(state, edition):
         "zips": len(zip_recs), "rankedZips": len(ranked), "counties": len(county_recs), "minOwner": MIN_OWNER, "top": TOP,
         "ownerHomes": st["B25003_E002"], "ownRate": pct1(st["B25003_E002"], st["B25003_E001"]),
         "stateHomeValue": st["B25077_E001"],
+        "stateIncome": state_income, "renterRate": pct1(st["B25003_E003"], st["B25003_E001"]),
+        "incomeZips": sum(1 for r in ranked if r["income"] is not None),
+        "ownerMarketZips": sum(r["ownerMarket"] for r in ranked),
+        "ownerMarketQual": sum(r["qual"] for r in ranked if r["ownerMarket"]),
+        "topOwn70": sum(1 for r in top if (r["ownerRate"] or 0) >= OWNER_MARKET),
+        "topIncomeAbove": sum(1 for r in top if r["income"] is not None and r["income"] >= state_income),
+        "topOwnerMarket": sum(r["ownerMarket"] for r in top),
         "under": sth["under"], "underShare": pct1(sth["under"], st["B25003_E002"]),
         "qual": sth["qual"], "qualShare": pct1(sth["_qual"], st["B25003_E002"]),
         "sizeShare": round(sth["_size"] * 100, 1),
@@ -586,6 +611,8 @@ CSV_COLUMNS = [
     ("ownerHomes", "Owner-occupied homes"), ("under", "Owner homes under $500K (Census count)"),
     ("underShare", "% under $500K"), ("sizeShare", "Modeled % of those under 2,500 sq ft"),
     ("homeValue", "Median home value (Census)"), ("ownerRate", "Owner-occupied rate %"),
+    ("renterRate", "Renter-occupied rate %"), ("income", "Median household income (Census)"),
+    ("ownerMarket", "Owner-heavy, above-median income (70%+ owners and income >= state median, 1 = yes)"),
     ("listSqft", "Median listing sq ft (Realtor.com, 12 months)"), ("zhvi", "Zillow typical home value"),
     ("qual400", "Est. homes <$400K and <2,000 sq ft"), ("rank400", "Rank at $400K / 2,000"),
     ("qual750", "Est. homes <$750K and <3,000 sq ft"), ("rank750", "Rank at $750K / 3,000"),

@@ -385,6 +385,114 @@
             "legendFoot": "Switch to ZIP codes to see the individual top 50 ZIPs."
           }
         }
+      },
+      {
+        "id": "owner",
+        "label": "Homeowners",
+        "type": "category",
+        "title": "Homeowners vs Renters",
+        "legendTitle": "Owner-Occupied Rate",
+        "blurb": "The share of occupied homes lived in by their owners rather than renters, in four tiers.",
+        "note": "Owner-occupied homes as a share of occupied homes (Census ACS 2020-2024). The rest are rented. Shown as a filter beside the estimate; it does not change the count.",
+        "noData": {
+          "field": "ownTier",
+          "lt": 0
+        },
+        "categories": [
+          {
+            "label": "Under 40% owners",
+            "color": "own-0",
+            "when": {
+              "field": "ownTier",
+              "eq": 0
+            }
+          },
+          {
+            "label": "40-69%",
+            "color": "own-1",
+            "when": {
+              "field": "ownTier",
+              "eq": 1
+            }
+          },
+          {
+            "label": "70-89%",
+            "color": "own-2",
+            "when": {
+              "field": "ownTier",
+              "eq": 2
+            }
+          },
+          {
+            "label": "90% and up",
+            "color": "own-3",
+            "when": {
+              "field": "ownTier",
+              "eq": 3
+            }
+          }
+        ],
+        "legendFoot": "Share of homes = share of Texas owner-occupied homes. Areas without occupied homes are not shaded."
+      },
+      {
+        "id": "income",
+        "label": "Household Income",
+        "type": "category",
+        "title": "Median Household Income",
+        "legendTitle": "Median Household Income",
+        "blurb": "Median household income in five bands, with ZIP codes the Census does not publish.",
+        "note": "Median household income from the Census ACS 2020-2024, for all households (owners and renters). Gray areas have too few households for the Census to publish a median.",
+        "noData": {
+          "field": "ownTier",
+          "lt": 0
+        },
+        "categories": [
+          {
+            "label": "Under $60k",
+            "color": "inc-0",
+            "when": {
+              "field": "incomeBand",
+              "eq": 0
+            }
+          },
+          {
+            "label": "$60-85k",
+            "color": "inc-1",
+            "when": {
+              "field": "incomeBand",
+              "eq": 1
+            }
+          },
+          {
+            "label": "$85-110k",
+            "color": "inc-2",
+            "when": {
+              "field": "incomeBand",
+              "eq": 2
+            }
+          },
+          {
+            "label": "$110-150k",
+            "color": "inc-3",
+            "when": {
+              "field": "incomeBand",
+              "eq": 3
+            }
+          },
+          {
+            "label": "$150k+",
+            "color": "inc-4",
+            "when": {
+              "field": "incomeBand",
+              "eq": 4
+            }
+          },
+          {
+            "label": "Not published",
+            "color": "review"
+          }
+        ],
+        "legendFoot": "Share of homes = share of Texas owner-occupied homes."
       }
     ],
     "overlays": [],
@@ -423,6 +531,14 @@
           "text": "{homeValue:money}"
         },
         {
+          "label": "Owner-occupied / renter-occupied",
+          "text": "{ownerRate:pct} / {renterRate:pct}"
+        },
+        {
+          "label": "Median household income (Census)",
+          "text": "{income:money}"
+        },
+        {
           "label": "Zillow typical value",
           "text": "{zhvi:money}"
         },
@@ -453,6 +569,13 @@
             "gt": 0
           },
           "text": "2026 appraisal roll: {rollQual:int} of {rollHomes:int} homes qualify"
+        },
+        {
+          "when": {
+            "field": "ownerMarket",
+            "eq": 1
+          },
+          "text": "70%+ owners, income at or above state median"
         }
       ],
       "note": "note"
@@ -485,6 +608,14 @@
         {
           "label": "Median home value (Census)",
           "text": "{homeValue:money}"
+        },
+        {
+          "label": "Owner-occupied / renter-occupied",
+          "text": "{ownerRate:pct} / {renterRate:pct}"
+        },
+        {
+          "label": "Median household income (Census)",
+          "text": "{income:money}"
         },
         {
           "label": "Top 50 ZIPs in this county",
@@ -534,7 +665,7 @@
       "nav": "Top 50 ZIPs",
       "title": "Top 50 Target ZIPs",
       "titleSub": "Ranked by Qualifying Homes.",
-      "intro": "The {limit} ZIP codes with the most estimated homes valued under $500,000 and under 2,500 square feet, among the {rankedZips:int} ZIP codes with at least {minOwner} owner-occupied homes. They hold {topHomes:int} qualifying homes across {topCounties} counties. <a href=\"/data/tx/home-value-size/2026-12/tx-home-value-size-zips.csv\" download>Download every ranked ZIP code (CSV)</a>.",
+      "intro": "The {limit} ZIP codes with the most estimated homes valued under $500,000 and under 2,500 square feet, among the {rankedZips:int} ZIP codes with at least {minOwner} owner-occupied homes. They hold {topHomes:int} qualifying homes across {topCounties} counties. {topOwn70} of them are at least 70% owner-occupied and {topIncomeAbove} have a median household income at or above the state's {stateIncome:money}. <a href=\"/data/tx/home-value-size/2026-12/tx-home-value-size-zips.csv\" download>Download every ranked ZIP code (CSV)</a>.",
       "view": "zip",
       "where": {
         "field": "top",
@@ -588,6 +719,17 @@
         {
           "label": "Median Home Value",
           "text": "{homeValue:money}",
+          "align": "end"
+        },
+        {
+          "label": "Homeowners",
+          "text": "{ownerRate:pct}",
+          "sub": "{renterRate:pct} renters",
+          "align": "end"
+        },
+        {
+          "label": "Household Income",
+          "text": "{income:money}",
           "align": "end"
         },
         {
@@ -849,7 +991,7 @@
       "id": "before-targeting",
       "nav": "Read Before Targeting",
       "title": "Read Before Targeting",
-      "titleSub": "Four Flags.",
+      "titleSub": "Five Flags.",
       "items": [
         {
           "title": "The Size Share Is an Estimate",
@@ -858,6 +1000,10 @@
         {
           "title": "A ZIP List Is Not a Household Filter",
           "text": "The list says where qualifying homes are concentrated. It does not screen the individual lead: a top 50 ZIP code still holds homes over either threshold. Use the campaign's own property filters for that."
+        },
+        {
+          "title": "Homeowner and Income Figures Describe the Area",
+          "text": "The owner-occupied rate and median household income are ZIP code figures from the Census ACS 2020-2024. Income covers every household, owners and renters. Use them to choose where to advertise, not to screen a person."
         },
         {
           "title": "Owner-Occupied Homes, Owner-Reported Values",
@@ -1021,6 +1167,10 @@
     {
       "title": "Market Check",
       "text": "Zillow's Home Value Index (typical value, all homes) is shown on each ZIP code and flags any where it is $500,000 or more while the Census still counts most homes under that. It is a check and is not part of the estimate. {topZhviOver} of the top 50 are flagged."
+    },
+    {
+      "title": "Homeowners and Income",
+      "text": "The owner-occupied and renter-occupied shares of occupied homes (ACS table B25003) and median household income for all households (ACS table B19013), shown beside the estimate as filters. They do not change the count or the rank. Texas is {ownRate}% owner-occupied, and its median household income is {stateIncome:money}. {ownerMarketZips:int} ranked ZIP codes are at least 70% owner-occupied with income at or above the state median; they hold {ownerMarketQual:int} of the estimated qualifying homes. The downloadable list carries all three for every ZIP code."
     },
     {
       "title": "Census Release",
